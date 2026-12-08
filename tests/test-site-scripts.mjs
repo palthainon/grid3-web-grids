@@ -233,6 +233,26 @@ try {
     await items.click('#log .msg:last-child', { position: { x: 5, y: 5 } });
     check('a click on another message moves the outline away from it', (await items.locator('.grid3-selected').count()) === 1 && (await items.locator('#preview-msg.grid3-selected').count()) === 0);
     await context.close();
+
+    // Signed out: after a few weeks Muse ends the session and shows a page with a Log in button and no chat
+    // (reported 2026-12-06). Up, Down, Select, Read options and Option 1 reach that button, and only it.
+    const out = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await out.addInitScript(siteScript('muse'));
+    await out.route('https://muse.ai/**', (r) => r.fulfill({ contentType: 'text/html', body: readFileSync(join(here, 'muse-signed-out-mock.html'), 'utf8') }));
+    const so = await out.newPage();
+    await so.goto('https://muse.ai/');
+    // Headphone commands give their text to the hotspot (templates/headphone.js); the others return it.
+    const soSay = async (id) => { const r = await grid3(so, id); return /_Headphones$/.test(id)
+      ? so.evaluate(() => { const b = document.querySelectorAll('#grid3-headphone button'); return b.length ? b[b.length - 1]._grid_getHotSpotAuditoryFeedbackText() : ''; }) : String(r); };
+    check('signed out: Down outlines Log in', (await soSay('Muse/Options/Down_Headphones')) === 'Log in' && (await so.locator('#login.grid3-option').count()) === 1);
+    check('signed out: Up stays on Log in, the only option', (await soSay('Muse/Options/Up_Headphones')) === 'Log in' && (await so.locator('.grid3-option').count()) === 1);
+    check('signed out: Select presses Log in', (await soSay('Muse/Home/Select_Headphones')) === 'Log in' && JSON.stringify(await so.evaluate(() => window.pressed)) === '["login"]');
+    check('signed out: Read options lists only Log in', (await soSay('Muse/Options/Read')) === '1, Log in.');
+    check('signed out: Option 1 presses Log in', (await soSay('Muse/Options/Option_1')) === 'Log in' && JSON.stringify(await so.evaluate(() => window.pressed)) === '["login","login"]');
+    // A plain timed-out screen with only a Log in button (as reported; its exact markup not seen yet).
+    await so.evaluate(() => { document.querySelector('main').innerHTML = '<p>Your session has ended.</p><button id="login" type="button">Log in</button>'; });
+    check('timed-out screen: Down outlines its Log in button', (await soSay('Muse/Options/Down_Headphones')) === 'Log in');
+    await out.close();
   }
 
   if (!only || only === 'built') {

@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Muse once it has signed the user out, served as muse.ai by tests/test-site-scripts.mjs. The shape of the
+     signed-out home page, read in a signed-out browser 2026-12-06: an email box with Continue, links, a guided
+     tour button, and a Log in button lower down (data-pel-click="logged_out_login_click"). Text shortened. -->
+<html><head><title>Muse signed out (mock)</title></head>
+<body>
+<main data-pel-impression="login_page_impression">
+  <header><button type="button" data-pel-click="landing_get_apps_click">Download apps</button></header>
+  <section data-testid="native-auth-access-pane">
+    <h2>Log in or create an account</h2>
+    <form novalidate><label>Mobile number or email (required)<input aria-label="Mobile number or email"></label>
+      <p>Text about SMS. <a href="https://example.com/help">Learn more</a></p>
+      <button id="continue" type="submit"><span>Continue</span></button></form>
+  </section>
+  <section><a href="/security-and-privacy">See how Muse protects you</a>
+    <button type="button" aria-label="Play the guided tour of Muse"><span></span></button>
+    <a href="/blog">Read more on the Muse blog</a></section>
+  <section><h2>Ready to try Muse?</h2>
+    <div><button id="login" type="button" data-pel-click="logged_out_login_click"><span>Log in</span></button></div></section>
+  <footer><a href="https://muse.ai/privacy">Privacy Policy</a><a href="https://muse.ai/terms">Terms</a></footer>
+</main>
+<script>
+  window.pressed = [];
+  document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.id) { e.preventDefault(); window.pressed.push(b.id); } }, true);
+</script>
+</body></html>
