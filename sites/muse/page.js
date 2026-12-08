@@ -412,9 +412,20 @@
 
   // Options: clickable items in the newest Muse message (or just after it), other than the message toolbar.
   const TOOLBAR = new Set(['Reply', 'Copy response', 'React', 'Share', 'More options']);
+  // Signed out: after a few weeks Muse ends the session and shows a page with a Log in button and no chat
+  // (operator, 2026-12-06). Its Log in button is the only option, so Up, Down, Select, Read options and Option 1
+  // reach it. A Log in prompt in a dialog over the chat comes first too. The signed-out home page (read
+  // 2026-12-06) also has an email box with Continue: left out, as these cells cannot type there.
+  const SIGN_IN = /^(log ?in|sign ?in)( again| back in)?$|^log back in$|^sign back in$/i;
+  // The home page's Log in button carries data-pel-click="logged_out_login_click" (read 2026-12-06).
+  const signInButtons = () => all('button, a[href], [role="button"], [role="link"]')
+    .filter((e) => SIGN_IN.test(textOf(e)) || e.matches('[data-pel-click="logged_out_login_click"]'));
   function options() {
     const log = document.querySelector('[role="log"][aria-label="Chat messages"]');
-    if (!log) return [];
+    const signIn = signInButtons();
+    const prompt = signIn.filter((e) => e.closest('[role="dialog"], [role="alertdialog"]'));
+    if (prompt.length) return prompt;
+    if (!log || !visible(log)) return signIn;
     const found = all('button, a[href], [role="button"], [role="link"]', log)
       .filter((e) => !TOOLBAR.has(e.getAttribute('aria-label') || '') && clean(e.innerText || label(e)));
     const list = messages();

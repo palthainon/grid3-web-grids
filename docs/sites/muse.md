@@ -200,6 +200,20 @@ were gone, so the message was not seen drawn again.
 - Checked: `node tests/test-site-scripts.mjs muse` with a browser preview message in the mock. Not yet seen in
   Grid 3 or on the real page.
 
+## Signed out: the Log in button (2026-12-06)
+
+- After a few weeks Muse ends the session and shows a Log in screen with no chat (reported 2026-12-06). Up, Down,
+  Select, Read options and Option 1 said "No options", because options only came from the chat log.
+- Now, with no chat log, the Log in button is the only option. A Log in prompt in a dialog over the chat comes
+  before the message options. The button is found by its text (Log in, Sign in, Log in again, Log back in) or by
+  `data-pel-click="logged_out_login_click"`.
+- Signed-out home page, read in a signed-out browser 2026-12-06: `main[data-pel-impression="login_page_impression"]`,
+  a "Mobile number or email" box with Continue (`data-testid="native-auth-access-pane"`), and lower down a Log in
+  button. Continue is left out: it needs typing. A script click on Log in only scrolls up and focuses the email box,
+  so a person still signs in.
+- Mock: `tests/muse-signed-out-mock.html`. The exact timed-out screen has not been seen; the test also covers a
+  plain page with only a Log in button. Untested in Grid 3.
+
 ## Every control, and how the grid reaches it (2026-11-12)
 
 Inventory read on the signed-in page in Chrome 2026-11-12. More's Prev, Next, Read and Open item walk whatever
