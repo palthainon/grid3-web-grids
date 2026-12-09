@@ -212,8 +212,8 @@ were gone, so the message was not seen drawn again.
   button. Continue is left out: it needs typing. A script click on Log in only scrolls up and focuses the email box,
   so a person still signs in.
 - Select and Option 1 on Log in (2026-12-09): the operator heard Grid 3's link cursor go to Download apps, the next
-  button, because the click scrolls the page while the cell waits for NextElement. Now they say "Log in. Press Type,
-  type the mobile number or email, then press Send.", press Log in 1.5 s later (after NextElement), and focus the
+  button, because the click scrolls the page while the cell waits for NextElement. Now they say "Log in. Open the
+  keyboard, write the mobile number or email, then send it.", press Log in 1.5 s later (after NextElement), and focus the
   email box. Type focuses the email box when there is no message box. Checked on the live signed-out page in the
   built-in browser: the focus works. Not yet heard in Grid 3.
 - Mock: `tests/muse-signed-out-mock.html`. The exact timed-out screen has not been seen; the test also covers a
