@@ -420,6 +420,20 @@
   // The home page's Log in button carries data-pel-click="logged_out_login_click" (read 2026-12-06).
   const signInButtons = () => all('button, a[href], [role="button"], [role="link"]')
     .filter((e) => SIGN_IN.test(textOf(e)) || e.matches('[data-pel-click="logged_out_login_click"]'));
+  const isSignIn = (el) => SIGN_IN.test(textOf(el)) || el.matches('[data-pel-click="logged_out_login_click"]');
+  // Select on Log in sent Grid 3's link cursor to Download apps, the next button (operator, 2026-12-09): the click
+  // scrolls the page while the cell waits for NextElement. So press Log in only after NextElement (the cell waits
+  // 1 s), then focus the email box for the Type cell. Still, a person signs in.
+  const SIGN_IN_DELAY = 1500;
+  const EMAIL = 'input[aria-label="Mobile number or email"]';
+  function pressSignIn(el) {
+    setTimeout(() => {
+      el.click();
+      const box = document.querySelector(EMAIL);
+      if (box && visible(box)) { box.scrollIntoView({ block: 'center' }); box.focus(); }
+    }, SIGN_IN_DELAY);
+    return document.querySelector(EMAIL) ? 'Log in. Press Type, type the mobile number or email, then press Send.' : 'Log in';
+  }
   function options() {
     const log = document.querySelector('[role="log"][aria-label="Chat messages"]');
     const signIn = signInButtons();
@@ -459,6 +473,7 @@
     const option = options()[n - 1];
     if (!option) return `No option ${n}`;
     const text = clean(option.innerText || label(option));
+    if (isSignIn(option)) return pressSignIn(option);
     option.click();
     return text;
   }
@@ -508,12 +523,13 @@
     if (!choice) return chatRows().some((r) => r.classList.contains(CHAT_MARK)) ? selectChat() : 'Nothing selected. Press Up or Down.';
     choice.el.classList.remove(OPTION_MARK);
     if (choice.more) { choice.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); choice.el.click(); return 'More choices. Press Down.'; }
+    if (isSignIn(choice.el)) return pressSignIn(choice.el);
     choice.el.click();
     return choice.name;
   }
 
   const COMMANDS = {
-    'Home/Focus_Message_Input': () => { messageBox()?.focus(); },
+    'Home/Focus_Message_Input': () => { (messageBox() || document.querySelector(EMAIL))?.focus(); },
     'Home/Previous_Message': () => { const list = messages(); const i = selectedIndex(list); select(list, i < 0 ? list.length - 1 : i - 1); },
     'Home/Next_Message': () => { const list = messages(); const i = selectedIndex(list); select(list, i < 0 ? list.length - 1 : i + 1); },
     'Home/Read_Selected_Message': () => clean(current()?.innerText || 'No message'),
