@@ -246,12 +246,26 @@ try {
       ? so.evaluate(() => { const b = document.querySelectorAll('#grid3-headphone button'); return b.length ? b[b.length - 1]._grid_getHotSpotAuditoryFeedbackText() : ''; }) : String(r); };
     check('signed out: Down outlines Log in', (await soSay('Muse/Options/Down_Headphones')) === 'Log in' && (await so.locator('#login.grid3-option').count()) === 1);
     check('signed out: Up stays on Log in, the only option', (await soSay('Muse/Options/Up_Headphones')) === 'Log in' && (await so.locator('.grid3-option').count()) === 1);
-    check('signed out: Select presses Log in', (await soSay('Muse/Home/Select_Headphones')) === 'Log in' && JSON.stringify(await so.evaluate(() => window.pressed)) === '["login"]');
+    // Select and Option 1 press Log in only after the cell's NextElement (1 s), then focus the email box.
+    const LOGIN_SAY = 'Log in. Press Type, type the mobile number or email, then press Send.';
+    const pressed = () => so.evaluate(() => JSON.stringify(window.pressed));
+    check('signed out: Select says how to log in', (await soSay('Muse/Home/Select_Headphones')) === LOGIN_SAY);
+    check('signed out: Select waits for NextElement before it presses Log in', (await pressed()) === '[]');
+    await so.waitForTimeout(1700);
+    check('signed out: Select then presses Log in and focuses the email box', (await pressed()) === '["login"]'
+      && (await so.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Mobile number or email');
+    await so.evaluate(() => document.activeElement.blur());
+    await grid3(so, 'Muse/Home/Focus_Message_Input');
+    check('signed out: Type focuses the email box', (await so.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Mobile number or email');
     check('signed out: Read options lists only Log in', (await soSay('Muse/Options/Read')) === '1, Log in.');
-    check('signed out: Option 1 presses Log in', (await soSay('Muse/Options/Option_1')) === 'Log in' && JSON.stringify(await so.evaluate(() => window.pressed)) === '["login","login"]');
+    check('signed out: Option 1 says how to log in', (await soSay('Muse/Options/Option_1')) === LOGIN_SAY);
+    await so.waitForTimeout(1700);
+    check('signed out: Option 1 then presses Log in', (await pressed()) === '["login","login"]');
     // A plain timed-out screen with only a Log in button (as reported; its exact markup not seen yet).
     await so.evaluate(() => { document.querySelector('main').innerHTML = '<p>Your session has ended.</p><button id="login" type="button">Log in</button>'; });
     check('timed-out screen: Down outlines its Log in button', (await soSay('Muse/Options/Down_Headphones')) === 'Log in');
+    check('timed-out screen: Select says Log in (no email box)', (await soSay('Muse/Home/Select_Headphones')) === 'Log in');
+    await so.waitForTimeout(1700);
     await out.close();
   }
 
