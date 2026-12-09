@@ -432,7 +432,7 @@
       const box = document.querySelector(EMAIL);
       if (box && visible(box)) { box.scrollIntoView({ block: 'center' }); box.focus(); }
     }, SIGN_IN_DELAY);
-    return document.querySelector(EMAIL) ? 'Log in. Press Type, type the mobile number or email, then press Send.' : 'Log in';
+    return document.querySelector(EMAIL) ? 'Log in. Open the keyboard, write the mobile number or email, then send it.' : 'Log in';
   }
   function options() {
     const log = document.querySelector('[role="log"][aria-label="Chat messages"]');

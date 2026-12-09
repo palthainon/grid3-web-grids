@@ -247,7 +247,7 @@ try {
     check('signed out: Down outlines Log in', (await soSay('Muse/Options/Down_Headphones')) === 'Log in' && (await so.locator('#login.grid3-option').count()) === 1);
     check('signed out: Up stays on Log in, the only option', (await soSay('Muse/Options/Up_Headphones')) === 'Log in' && (await so.locator('.grid3-option').count()) === 1);
     // Select and Option 1 press Log in only after the cell's NextElement (1 s), then focus the email box.
-    const LOGIN_SAY = 'Log in. Press Type, type the mobile number or email, then press Send.';
+    const LOGIN_SAY = 'Log in. Open the keyboard, write the mobile number or email, then send it.';
     const pressed = () => so.evaluate(() => JSON.stringify(window.pressed));
     check('signed out: Select says how to log in', (await soSay('Muse/Home/Select_Headphones')) === LOGIN_SAY);
     check('signed out: Select waits for NextElement before it presses Log in', (await pressed()) === '[]');
