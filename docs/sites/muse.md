@@ -197,6 +197,10 @@ were gone, so the message was not seen drawn again.
 - "Always allow ..." and the other standing permissions in `BLOCKED` are no longer approval choices, so Up, Down,
   Select and Option 1 to 3 cannot reach them. This replaces the 2026-11-12 wish to hear "Always allow for this
   recipient" as a choice (operator, 2026-11-19). Muse's "Allow once" stays reachable through More choices.
+- 2026-12-17: reversed (operator). "Always allow ...", "Allow always", "Allow for ..." and "Allow all ..." are
+  choices again on approval cards and their More menu, and Settings lists "Allow" choices too. Up, Down, Select
+  and Option 1 to 3 reach them. Still never listed: Log out, the resets, Delete, Remove, Disconnect and the
+  payment buttons. Checked with the mock page; not yet seen in Grid 3.
 - Checked: `node tests/test-site-scripts.mjs muse` with a browser preview message in the mock. Not yet seen in
   Grid 3 or on the real page.
 
@@ -239,8 +243,8 @@ Spoken names: a choice says "on" or "off", a pressed button says "selected", a r
 its chat. Text boxes are left out: Type and Search reach the message box and the search box.
 
 Never listed and never pressed: Log out, Reset Muse, Reset approvals to defaults, Reset to defaults, Delete,
-Remove, Disconnect, Add Link by Stripe, Add Shop Pay, Always allow, Allow always, Allow for ..., Allow all .... In
-Settings, also any choice that starts "Allow", so Philip cannot give a connector action standing permission.
+Remove, Disconnect, Add Link by Stripe, Add Shop Pay. Standing permissions (Always allow, Allow for ..., Allow all
+..., and Settings' Allow) were blocked from 2026-11-19 to 2026-12-17 and are reachable again (operator, 2026-12-17).
 Gmail's "Send emails" offers only Ask and Deny (seen 2026-11-12). Close buttons are left out: More has Close,
 Home has Muse panel.
 
