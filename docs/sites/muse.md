@@ -198,8 +198,8 @@ were gone, so the message was not seen drawn again.
   Select and Option 1 to 3 cannot reach them. This replaces the 2026-11-12 wish to hear "Always allow for this
   recipient" as a choice (operator, 2026-11-19). Muse's "Allow once" stays reachable through More choices.
 - 2026-12-17: reversed (operator). Every approval button, every More menu item and every Settings control is a
-  choice, standing permissions included, and nothing else is blocked either. Checked with the mock page; not yet
-  seen in Grid 3.
+  choice, standing permissions included, and nothing else is blocked either. Checked with the mock page. The operator
+  reported on 2026-12-17 that it works in Grid 3.
 - Checked: `node tests/test-site-scripts.mjs muse` with a browser preview message in the mock. Not yet seen in
   Grid 3 or on the real page.
 
