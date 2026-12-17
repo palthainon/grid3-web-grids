@@ -185,10 +185,10 @@
   // panel, the chat panel, a rail page's items, or on the chat page the selected message's controls and then the
   // page's own controls. Inventory read on the signed-in page 2026-11-12 (docs/sites/muse.md).
   // Never listed, so never pressed: choices that sign Philip out, wipe data, take payment or give Muse standing
-  // permission. Approval cards are answered with the option cells, one time only. In Settings, no choice that
-  // starts "Allow" either (a connector action set to Allow runs without asking).
-  const BLOCKED = /^(log out|reset muse|reset approvals to defaults|reset to defaults|delete|remove|disconnect|add link by stripe|add shop pay|always allow|allow always|allow for |allow all )/i;
-  const SETTINGS_BLOCKED = /^allow\b/i;
+  // permission. Approval cards are answered with the option cells.
+  // Standing permission is reachable again (operator, 2026-12-17): "Always allow ...", "Allow always", "Allow for ...",
+  // "Allow all ..." on approval cards and their More menu, and "Allow" in Settings. Blocked 2026-11-19 to 2026-12-17.
+  const BLOCKED = /^(log out|reset muse|reset approvals to defaults|reset to defaults|delete|remove|disconnect|add link by stripe|add shop pay)/i;
   const THREAD_ROW = '[data-testid="hatch-thread-row"]';
   const CONTROL = 'button, [role="button"], a[href], input[type="radio"], input[type="checkbox"], [role="switch"], [role="checkbox"], ' +
     '[role="radio"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], select';
@@ -241,11 +241,11 @@
 
   function items() {
     const menu = openMenu();
-    if (menu) return controls(menu).filter((e) => !(settingsDialog() && SETTINGS_BLOCKED.test(controlName(e))));
+    if (menu) return controls(menu);
     const results = all('[data-testid="command-palette-item"]');
     if (results.length) return results;
     const settings = settingsDialog();
-    if (settings) return controls(settings).filter((e) => !SETTINGS_BLOCKED.test(controlName(e)));
+    if (settings) return controls(settings);
     // Any other dialog, such as Goal details: its headings, paragraphs and list entries, and its controls.
     const dialog = all('[role="dialog"]').pop();
     if (dialog) {
@@ -303,7 +303,7 @@
     const el = items().find((e) => e.classList.contains(ITEM_MARK));
     if (!el) return 'Nothing outlined';
     const name = itemName(el);
-    if (BLOCKED.test(name) || (settingsDialog() && SETTINGS_BLOCKED.test(name))) return 'Ask for help with that';
+    if (BLOCKED.test(name)) return 'Ask for help with that';
     const buttons = [...el.querySelectorAll('button')];
     const target = buttons.find((b) => b.innerText.trim() === 'Discuss')
       || (el.matches('[data-testid="hatch-library-card-motion"]') && buttons.find((b) => !b.getAttribute('aria-label'))) || el;
@@ -372,8 +372,7 @@
         else list.push({ el: b, name: 'More choices', more: true });
         continue;
       }
-      // Standing permission ("Always allow for this recipient") is never a choice: one time only (operator,
-      // 2026-11-19). BLOCKED is the same list More's items leave out.
+      // "Always allow for this recipient" is a choice (operator, 2026-12-17). BLOCKED is the same list More's items leave out.
       if (BLOCKED.test(textOf(b))) continue;
       list.push({ el: b, name: textOf(b) });
     }
