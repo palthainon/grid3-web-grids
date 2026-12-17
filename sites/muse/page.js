@@ -184,11 +184,8 @@
   // on top: an open menu, the search results, the top dialog (Settings with every section's controls), the Muse
   // panel, the chat panel, a rail page's items, or on the chat page the selected message's controls and then the
   // page's own controls. Inventory read on the signed-in page 2026-11-12 (docs/sites/muse.md).
-  // Never listed, so never pressed: choices that sign Philip out, wipe data, take payment or give Muse standing
-  // permission. Approval cards are answered with the option cells.
-  // Standing permission is reachable again (operator, 2026-12-17): "Always allow ...", "Allow always", "Allow for ...",
-  // "Allow all ..." on approval cards and their More menu, and "Allow" in Settings. Blocked 2026-11-19 to 2026-12-17.
-  const BLOCKED = /^(log out|reset muse|reset approvals to defaults|reset to defaults|delete|remove|disconnect|add link by stripe|add shop pay)/i;
+  // Nothing is hidden from Philip: every control a non-disabled user can press is listed, including Log out,
+  // resets, Delete, payment and every "Allow" (operator, 2026-12-17; a block list existed 2026-11-12 to 2026-12-17).
   const THREAD_ROW = '[data-testid="hatch-thread-row"]';
   const CONTROL = 'button, [role="button"], a[href], input[type="radio"], input[type="checkbox"], [role="switch"], [role="checkbox"], ' +
     '[role="radio"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], select';
@@ -214,7 +211,7 @@
   // Home a Muse panel cell). A control inside another stays, such as a chat row's More thread actions, unless it
   // only repeats the outer control's name.
   function controls(root, test = visible) {
-    const found = [...root.querySelectorAll(CONTROL)].filter((e) => test(e) && !BLOCKED.test(controlName(e)) && !/^close( panel)?$/i.test(controlName(e)));
+    const found = [...root.querySelectorAll(CONTROL)].filter((e) => test(e) && !/^close( panel)?$/i.test(controlName(e)));
     return found.filter((e) => !found.some((o) => o !== e && o.contains(e) && controlName(o) === controlName(e)));
   }
 
@@ -303,7 +300,6 @@
     const el = items().find((e) => e.classList.contains(ITEM_MARK));
     if (!el) return 'Nothing outlined';
     const name = itemName(el);
-    if (BLOCKED.test(name)) return 'Ask for help with that';
     const buttons = [...el.querySelectorAll('button')];
     const target = buttons.find((b) => b.innerText.trim() === 'Discuss')
       || (el.matches('[data-testid="hatch-library-card-motion"]') && buttons.find((b) => !b.getAttribute('aria-label'))) || el;
@@ -368,12 +364,10 @@
       if (skip.some((s) => s.contains(b)) || !textOf(b) || NOT_A_CHOICE.test(textOf(b))) continue;
       if (label(b) === 'More allow options') {
         const menu = b.getAttribute('aria-expanded') === 'true' && openMenu();
-        if (menu) list.push(...all('[role="menuitem"], [role="menuitemradio"]', menu).map((e) => ({ el: e, name: textOf(e) })).filter((c) => !BLOCKED.test(c.name)));
+        if (menu) list.push(...all('[role="menuitem"], [role="menuitemradio"]', menu).map((e) => ({ el: e, name: textOf(e) })));
         else list.push({ el: b, name: 'More choices', more: true });
         continue;
       }
-      // "Always allow for this recipient" is a choice (operator, 2026-12-17). BLOCKED is the same list More's items leave out.
-      if (BLOCKED.test(textOf(b))) continue;
       list.push({ el: b, name: textOf(b) });
     }
     return list;
