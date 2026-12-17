@@ -361,10 +361,10 @@ try {
     await runBuilt(page, ids['Places/Settings']);
     await page.waitForTimeout(400);
     const walk = async (n) => { const said = []; for (let i = 0; i < n; i++) said.push(await step('Items/Next')); return said; };
-    const settingsSaid = await walk(8);
-    check('Settings: items are the sections and every control in the section, Allow too, never Log out, Reset Muse or Close',
-      JSON.stringify(settingsSaid) === JSON.stringify(['General', 'Connectors', 'Light', 'Dark, selected', 'Always ask, on', 'Ask for some actions, off', 'Allow', 'General']), JSON.stringify(settingsSaid));
-    await walk(5);
+    const settingsSaid = await walk(11);
+    check('Settings: items are the sections and every control in the section, Log out, resets and Allow too, never Close',
+      JSON.stringify(settingsSaid) === JSON.stringify(['General', 'Connectors', 'Log out', 'Light', 'Dark, selected', 'Always ask, on', 'Ask for some actions, off', 'Reset Muse', 'Allow', 'Reset to defaults', 'General']), JSON.stringify(settingsSaid));
+    await walk(6);
     check('Settings: Open item on a choice turns it on and says so', (await runBuilt(page, ids['Items/Open'])) === 'Ask for some actions, on');
     await runBuilt(page, ids['Items/Close']);
     check('Settings: Close shuts the dialog', await page.locator('[role="dialog"]').count() === 0 && !(await clicked()).includes('Log out'));
