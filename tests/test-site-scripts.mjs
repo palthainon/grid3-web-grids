@@ -145,9 +145,8 @@ try {
     check('Select on More choices opens the menu', (await grid3(page, 'Muse/Home/Select')) === 'More choices. Press Down.');
     await page.waitForTimeout(300);
     const menuSaid = [await say('Muse/Options/Down_Headphones'), await say('Muse/Options/Down_Headphones'), await say('Muse/Options/Down_Headphones')];
-    // "Always allow for this recipient" gives standing permission, so it is never a choice (operator, 2026-11-19).
-    check('with the menu open, Down walks Send and Don\'t send, never Always allow', JSON.stringify(menuSaid) === JSON.stringify(['Send', "Don't send", 'Send']), JSON.stringify(menuSaid));
-    await say('Muse/Options/Down_Headphones');
+    // "Always allow for this recipient" is a choice again (operator, 2026-12-17; blocked 2026-11-19 to 2026-12-17).
+    check('with the menu open, Down walks Send, Always allow for this recipient and Don\'t send', JSON.stringify(menuSaid) === JSON.stringify(['Send', 'Always allow for this recipient', "Don't send"]), JSON.stringify(menuSaid));
     check('Select presses Don\'t send', (await grid3(page, 'Muse/Home/Select')) === "Don't send" && JSON.stringify(await decisions()) === '["Don\'t send"]');
     await page.evaluate(() => document.querySelectorAll('[role="menu"]').forEach((m) => m.remove()));
     await page.evaluate((o) => window.addSummary(o), email);
@@ -362,9 +361,9 @@ try {
     await runBuilt(page, ids['Places/Settings']);
     await page.waitForTimeout(400);
     const walk = async (n) => { const said = []; for (let i = 0; i < n; i++) said.push(await step('Items/Next')); return said; };
-    const settingsSaid = await walk(7);
-    check('Settings: items are the sections and every control in the section, never Log out, Reset Muse or Close',
-      JSON.stringify(settingsSaid) === JSON.stringify(['General', 'Connectors', 'Light', 'Dark, selected', 'Always ask, on', 'Ask for some actions, off', 'General']), JSON.stringify(settingsSaid));
+    const settingsSaid = await walk(8);
+    check('Settings: items are the sections and every control in the section, Allow too, never Log out, Reset Muse or Close',
+      JSON.stringify(settingsSaid) === JSON.stringify(['General', 'Connectors', 'Light', 'Dark, selected', 'Always ask, on', 'Ask for some actions, off', 'Allow', 'General']), JSON.stringify(settingsSaid));
     await walk(5);
     check('Settings: Open item on a choice turns it on and says so', (await runBuilt(page, ids['Items/Open'])) === 'Ask for some actions, on');
     await runBuilt(page, ids['Items/Close']);
