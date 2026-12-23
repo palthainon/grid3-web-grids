@@ -100,16 +100,38 @@
     return boxes;
   }
 
+  function isBlueBubble(el) {
+    const bg = getComputedStyle(el).backgroundColor || '';
+    const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (!m) return false;
+    const r = +m[1], g = +m[2], b = +m[3], a = m[4] === undefined ? 1 : +m[4];
+    return a > 0.2 && b > r + 40 && b > g + 20;
+  }
+
   function isAssistant(msg) {
     if (!msg) return false;
     if (msg.matches('model-response')) return true;
     if (msg.matches('user-query')) return false;
-    if (msg.getAttribute('data-turn-role') === 'model' || msg.getAttribute('data-turn-role') === 'assistant') return true;
+    const role = (msg.getAttribute('data-turn-role') || msg.getAttribute('data-message-role') || '').toLowerCase();
+    if (role === 'model' || role === 'assistant') return true;
+    if (role === 'user') return false;
     if (msg.querySelector('button[aria-label="Good response"]')) return true;
     if (msg.querySelector('button[aria-label="Copy prompt"]')) return false;
-    // Gemini Agent bubbles: user bubbles are right-aligned; assistant bubbles are left-aligned.
-    const r = msg.getBoundingClientRect();
-    return r.left < window.innerWidth * 0.45;
+    // Gemini Agent chat bubbles: the message container is a full-width row, while the user bubble inside
+    // is blue and/or right-aligned (flex-end or shifted toward the right edge of the row).
+    const rowRect = msg.getBoundingClientRect();
+    const nodes = [msg, ...msg.querySelectorAll('div, p, section, article, span')];
+    for (const el of nodes) {
+      if (!visible(el) || el.closest('button, [role="button"]')) continue;
+      if (isBlueBubble(el)) return false;
+      const cs = getComputedStyle(el);
+      if (cs.justifyContent === 'flex-end' || cs.alignSelf === 'flex-end') return false;
+      const r = el.getBoundingClientRect();
+      if (rowRect.width > 120 && r.width > 20 && r.width < rowRect.width * 0.85 && clean(el.textContent || '')) {
+        if ((r.left - rowRect.left) > (rowRect.right - r.right) + 30) return false;
+      }
+    }
+    return true;
   }
 
   // Extracts clean, speech-ready text from a message:
@@ -649,10 +671,15 @@
       // Check the selected message first; if it has none, fall back to the newest message.
       for (const target of order) {
         for (const b of all('a[href], button, [role="button"], [role="link"]', target)) {
-          const lbl = label(b);
+          const lbl = clean(b.getAttribute('aria-label') || '');
+          const title = clean(b.getAttribute('title') || '');
           const txt = textOf(b);
           if (TOOLBAR_LABELS.has(lbl) || TOOLBAR_LABELS.has(txt) || TOOLBAR_RE.test(lbl) || TOOLBAR_RE.test(txt)) continue;
-          add(b);
+          // Skip bare numeric citation/footnote badges like "1", "2", "[1]" so Read options never says "1, 1. 2, 2."
+          const bareNum = /^\[?\d+\]?$/;
+          const best = (lbl && !bareNum.test(lbl)) ? lbl : (txt && !bareNum.test(txt)) ? txt : (title && !bareNum.test(title)) ? title : '';
+          if (!best) continue;
+          add(b, best);
         }
         if (list.length) break;
       }
