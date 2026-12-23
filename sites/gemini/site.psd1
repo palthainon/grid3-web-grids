@@ -29,6 +29,7 @@
     Ignore = @('Home/Show_Chat_List', 'Home/Cancel_Reply_To_Message')
     Extra  = @(
         'Home/Read_Selected_Message_Headphones', 'Home/Preview_Selected_Message_Headphones', 'Home/Summary_Selected_Message_Headphones',
+        'Home/Chat_Top_Bottom_Headphones',
         'Options/Read_Headphones', 'Options/Up_Headphones', 'Options/Down_Headphones',
         'Home/Select', 'Home/Select_Headphones', 'Home/Read_Selected_Chat_Name_Headphones',
         'Items/Read_Headphones', 'Items/Read_All_Headphones', 'Items/Open_Headphones', 'Items/Close_Headphones',
@@ -99,13 +100,13 @@
     Cells = @(
         @{ Grid = 'Home'; X = 0; Y = 0; Caption = 'Back'; Image = '[GRID3X]jump_back.wmf'; Style = 'style 2'
            Commands = @(@{ ID = 'Settings.ChangeGridSet'; gridsetname = 'Fast Talker' }) }
-        @{ Grid = 'Home'; X = 0; Y = 3; Caption = 'Select'; Style = 'style 2'
-           Commands = @(@{ ID = 'Speech.Stop' }, @{ ID = 'WebBrowser.ExecuteJavaScript'; commandid = 'Gemini/Home/Select_Headphones' },
+        @{ Grid = 'Home'; X = 0; Y = 3; Caption = 'Top / Bottom'; Style = 'style 2'
+           Commands = @(@{ ID = 'Speech.Stop' }, @{ ID = 'WebBrowser.ExecuteJavaScript'; commandid = 'Gemini/Home/Chat_Top_Bottom_Headphones' },
                         @{ ID = 'CommandExecution.Wait'; waittime = '00:00:01.0000000'; cancellable = '1' }, @{ ID = 'WebBrowser.NextElement' }) }
-        @{ Grid = 'Home'; X = 0; Y = 4; Caption = 'Menu / Chats'; Style = 'style 2'
+        @{ Grid = 'Home'; X = 0; Y = 4; Caption = 'Side menu'; Style = 'style 2'
            Commands = @(@{ ID = 'Speech.Stop' }, @{ ID = 'WebBrowser.ExecuteJavaScript'; commandid = 'Gemini/Chats/Toggle_Headphones' },
                         @{ ID = 'CommandExecution.Wait'; waittime = '00:00:01.0000000'; cancellable = '1' }, @{ ID = 'WebBrowser.NextElement' }) }
-        @{ Grid = 'Home'; X = 0; Y = 5; Caption = 'Chat / Task'; Style = 'style 2'
+        @{ Grid = 'Home'; X = 0; Y = 5; Caption = 'Chat / Task mode'; Style = 'style 2'
            Commands = @(@{ ID = 'Speech.Stop' }, @{ ID = 'WebBrowser.ExecuteJavaScript'; commandid = 'Gemini/Mode/Toggle_Task_Headphones' },
                         @{ ID = 'CommandExecution.Wait'; waittime = '00:00:01.0000000'; cancellable = '1' }, @{ ID = 'WebBrowser.NextElement' }) }
         @{ Grid = 'Keyboard'; X = 7; Y = 2; Caption = 'Fix'; Style = 'Navigation category style'
@@ -154,7 +155,9 @@
                         @{ ID = 'CommandExecution.Wait'; waittime = '00:00:01.0000000'; cancellable = '1' }, @{ ID = 'WebBrowser.NextElement' }) }
         @{ Grid = 'More Tools'; X = 8; Y = 3; Caption = 'New chat'; Style = 'style 2'
            Commands = @(@{ ID = 'Speech.Stop' }, @{ ID = 'WebBrowser.ExecuteJavaScript'; commandid = 'Gemini/Places/New_Chat_Headphones' },
-                        @{ ID = 'CommandExecution.Wait'; waittime = '00:00:01.0000000'; cancellable = '1' }, @{ ID = 'WebBrowser.NextElement' }) }
+                        @{ ID = 'CommandExecution.Wait'; waittime = '00:00:01.0000000'; cancellable = '1' }, @{ ID = 'WebBrowser.NextElement' },
+                        @{ ID = 'WebBrowser.ExecuteJavaScript'; commandid = 'Gemini/Home/Focus_Message_Input' },
+                        @{ ID = 'Jump.To'; grid = 'Gemini - Keyboard' }) }
         @{ Grid = 'More Tools'; X = 8; Y = 4; Caption = 'Scheduled'; Style = 'style 2'
            Commands = @(@{ ID = 'Speech.Stop' }, @{ ID = 'WebBrowser.ExecuteJavaScript'; commandid = 'Gemini/Places/Scheduled_Headphones' },
                         @{ ID = 'CommandExecution.Wait'; waittime = '00:00:01.0000000'; cancellable = '1' }, @{ ID = 'WebBrowser.NextElement' }) }

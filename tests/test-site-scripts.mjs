@@ -417,9 +417,31 @@ try {
     await runBuilt(page, ids['Home/Read_Selected_Chat_Name_Headphones']);
     await page.waitForTimeout(300);
     check('Closed sidebar: Next chat + Read_Selected_Chat_Name_Headphones announces Agent', (await heard()) === 'Agent', await heard());
+    // Walk sidebar to verify ... More and Filter are NOT skipped
+    const sideNames = [await heard()];
+    for (let i = 0; i < 8; i++) {
+      await runBuilt(page, ids['Home/Next_Chat']);
+      await runBuilt(page, ids['Home/Read_Selected_Chat_Name_Headphones']);
+      await page.waitForTimeout(50);
+      sideNames.push(await heard());
+    }
+    check('Sidebar Next chat stops on More and Filter', sideNames.includes('More') && sideNames.includes('Filter'), JSON.stringify(sideNames));
+    // Top / Bottom jumps to bottom and top of sidebar menu
+    await runBuilt(page, ids['Home/Chat_Top_Bottom_Headphones']);
+    const tb1 = await heard();
+    await runBuilt(page, ids['Home/Chat_Top_Bottom_Headphones']);
+    const tb2 = await heard();
+    check('Top / Bottom jumps between top and bottom of chat menu', tb1.includes('Top of menu') && tb2.includes('Bottom of menu'), `${tb1} | ${tb2}`);
+    // Read options ONLY navigates clickable items inside the chat (Google Weather), never Reply to message or More options
+    await runBuilt(page, ids['Options/Read_Headphones']);
+    const chatOpts = await heard();
+    check('Read options lists ONLY clickable chat items (no Reply to message / More options)',
+      chatOpts === '1, Google Weather.', chatOpts);
+    await runBuilt(page, ids['Home/Next_Chat']); // wrap back to Agent
     await runBuilt(page, ids['Home/Select_Headphones']);
     check('Select on outlined sidebar item clicks Agent and announces it', (await heard()) === 'Opened Agent', await heard());
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(900);
+    check('Selecting Agent auto-selects newest message', await page.evaluate(() => document.querySelectorAll('.grid3-selected').length === 1));
     // Chat / Task slider
     await runBuilt(page, ids['Mode/Toggle_Task_Headphones']);
     check('Chat / Task switches to Task mode', (await heard()) === 'Task mode', await heard());

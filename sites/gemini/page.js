@@ -70,21 +70,29 @@
   // --- Messages ---
   const TOOLBAR_LABELS = new Set([
     'Copy prompt', 'Edit', 'Good response', 'Bad response', 'Redo', 'Copy',
-    'Show more options', 'Listen', 'Share', 'Share & export', 'More', 'Modify response',
+    'Show more options', 'More options', 'Reply to message', 'Reply',
+    'Listen', 'Share', 'Share & export', 'More', 'Modify response',
+    'Open menu for conversation actions.', 'Open menu for conversation actions',
   ]);
+  const TOOLBAR_RE = /^(reply( to message)?|more options|show more options|copy( prompt| response)?|edit|good response|bad response|redo|share( & export)?|listen|modify response|open menu for conversation actions\.?)$/i;
   const BLOCK_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'LI', 'TR', 'BLOCKQUOTE', 'DIV', 'SECTION', 'ARTICLE']);
 
   function messages() {
     const custom = all('user-query, model-response');
     if (custom.length) return custom;
-    const byAttr = all('[data-message-id], [data-turn-role]');
-    if (byAttr.length) return byAttr.filter((e) => !e.parentElement?.closest('[data-message-id], [data-turn-role]'));
-    const markers = all('button[aria-label="Copy prompt"], button[aria-label="Good response"]');
+    const byAttr = all('[data-message-id], [data-turn-role], [data-message-item]');
+    if (byAttr.length) return byAttr.filter((e) => !e.parentElement?.closest('[data-message-id], [data-turn-role], [data-message-item]'));
+    // Regular Gemini fallback + Gemini Agent chat-bubble UI (each message carries a "More options" / "Reply to message" button).
+    const side = sidebarRoot();
+    const markers = all('button[aria-label="Copy prompt"], button[aria-label="Good response"], button[aria-label="Reply to message"], button[aria-label="More options"]')
+      .filter((b) => (!side || !side.contains(b)) && !b.closest('[role="menu"], [role="dialog"]'));
     const boxes = [];
     for (const btn of markers) {
       let box = btn;
-      while (box.parentElement && box.parentElement !== document.body
-        && box.parentElement.querySelectorAll('button[aria-label="Copy prompt"], button[aria-label="Good response"]').length === 1) {
+      while (box.parentElement && box.parentElement !== document.body) {
+        const count = [...box.parentElement.querySelectorAll('button[aria-label="Copy prompt"], button[aria-label="Good response"], button[aria-label="More options"]')]
+          .filter((m) => (!side || !side.contains(m)) && !m.closest('[role="menu"], [role="dialog"]')).length;
+        if (count !== 1) break;
         box = box.parentElement;
       }
       if (!boxes.includes(box)) boxes.push(box);
@@ -97,7 +105,11 @@
     if (msg.matches('model-response')) return true;
     if (msg.matches('user-query')) return false;
     if (msg.getAttribute('data-turn-role') === 'model' || msg.getAttribute('data-turn-role') === 'assistant') return true;
-    return !!msg.querySelector('button[aria-label="Good response"]');
+    if (msg.querySelector('button[aria-label="Good response"]')) return true;
+    if (msg.querySelector('button[aria-label="Copy prompt"]')) return false;
+    // Gemini Agent bubbles: user bubbles are right-aligned; assistant bubbles are left-aligned.
+    const r = msg.getBoundingClientRect();
+    return r.left < window.innerWidth * 0.45;
   }
 
   // Extracts clean, speech-ready text from a message:
@@ -214,7 +226,7 @@
       const dlgInput = all('input, textarea, [role="searchbox"], [contenteditable="true"]', dlg)[0];
       if (dlgInput) return dlgInput;
     }
-    return all('[contenteditable="true"][aria-label*="prompt" i], [role="textbox"][aria-label*="prompt" i], textarea[aria-label*="prompt" i], rich-textarea [contenteditable="true"], [contenteditable="true"][role="textbox"]')[0]
+    return all('[contenteditable="true"][aria-label*="prompt" i], [role="textbox"][aria-label*="prompt" i], textarea[aria-label*="prompt" i], [contenteditable="true"][aria-label*="Ask Gemini" i], [role="textbox"][aria-label*="Ask Gemini" i], textarea[aria-label*="Ask Gemini" i], rich-textarea [contenteditable="true"], [contenteditable="true"][role="textbox"]')[0]
       || all('input[type="email"], input[name="identifier"], input[type="password"]')[0]
       || null;
   }
@@ -252,12 +264,21 @@
     const root = sidebarRoot();
     if (!root) return [];
     const seen = new Set();
-    return all('a, button[role="listitem"], [data-test-id="conversation"]', root)
+    // Include links, sidebar "... More" button, Filter button, and conversation rows.
+    return all('a, button, [role="listitem"], [data-test-id="conversation"]', root)
       .filter((el) => {
-        if (seen.has(el)) return false;
+        if (seen.has(el) || el.closest('#grid3-headphone')) return false;
         const t = firstLine(el);
         const a = label(el);
-        if (!t || /^(gemini|get app|close sidebar|search chats|more options|toggle|filter|settings)$/i.test(t)) return false;
+        if (!t && !a) return false;
+        // Always include the sidebar "... More" and "Filter" buttons so switch users can navigate them.
+        if (/^(more|more options)$/i.test(t) || /^(more|more options|filter)$/i.test(a)) {
+          if (/^more options for /i.test(a)) return false;
+          seen.add(el);
+          return true;
+        }
+        if (el.matches('button') && !el.matches('[role="listitem"], [data-test-id="conversation"]')) return false;
+        if (!t || /^(gemini|get app|close sidebar|search chats|toggle|settings)$/i.test(t)) return false;
         if (/^gemini - new chat$/i.test(a) || /^more options for /i.test(a) || /\bget (the gemini )?app\b/i.test(t)) return false;
         seen.add(el);
         return true;
@@ -317,12 +338,37 @@
     if (!rows.length) return 'Menu closed';
     if (!row) return 'Nothing selected. Press Previous or Next chat.';
     rows.forEach((r) => r.classList.remove(CHAT_MARK));
-    const name = firstLine(row);
+    const name = firstLine(row) || label(row);
     chat.name = '';
     row.click();
     messages().forEach((m) => m.classList.remove(SELECTED));
-    if (window.innerWidth < 1100) setTimeout(() => closeSidebar(), 400);
+    if (/^new chat$/i.test(name)) {
+      setTimeout(() => { const b = messageBox(); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } }, 500);
+    } else if (!/^(more|more options|filter)$/i.test(name)) {
+      // Opening Agent or an existing chat: move selection to the newest message once it renders.
+      setTimeout(() => { const list = messages(); if (list.length) selectMessage(list, list.length - 1); }, 800);
+    }
+    if (window.innerWidth < 1100 && !/^(more|more options|filter)$/i.test(name)) setTimeout(() => closeSidebar(), 400);
     return `Opened ${name}`;
+  }
+
+  // Toggle between Top and Bottom of the sidebar chat list (when open) or chat messages (when closed).
+  function chatTopBottom() {
+    const rows = chatRows();
+    if (isSidebarOpen() && rows.length) {
+      focus.kind = 'chat';
+      const marked = rows.findIndex((r) => r.classList.contains(CHAT_MARK));
+      const goBottom = marked <= 0;
+      const idx = goBottom ? rows.length - 1 : 0;
+      markChat(rows, idx);
+      return goBottom ? `Bottom of menu, ${chat.name}` : `Top of menu, ${chat.name}`;
+    }
+    const list = messages();
+    if (!list.length) return 'No messages';
+    const cur = selectedIndex(list);
+    const goTop = cur < 0 || cur === list.length - 1;
+    selectMessage(list, goTop ? 0 : list.length - 1);
+    return goTop ? 'Top of chat' : 'Bottom of chat';
   }
 
   function toggleChats() {
@@ -354,6 +400,11 @@
     }
     const name = firstLine(el) || label(el) || friendlyName;
     el.click();
+    if (/^agent$/i.test(name)) {
+      setTimeout(() => { const list = messages(); if (list.length) selectMessage(list, list.length - 1); }, 900);
+    } else if (/^new chat$/i.test(name)) {
+      setTimeout(() => { const b = messageBox(); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } }, 500);
+    }
     if ((openedHere || window.innerWidth < 1100) && !/^search/i.test(friendlyName)) {
       setTimeout(() => closeSidebar(), 400);
     }
@@ -410,7 +461,7 @@
   }
 
   function uploadToolsButton() {
-    return all('button[aria-label="Upload & tools"], button[aria-label*="Upload" i], button[aria-label*="tools" i], button[aria-label*="Add files" i]')[0] || null;
+    return all('button[aria-label="Upload & tools"], button[aria-label="Open input menu to select upload types"], button[aria-label*="Upload" i], button[aria-label*="tools" i], button[aria-label*="Add files" i]')[0] || null;
   }
 
   function openUploadTools() {
@@ -593,34 +644,19 @@
     const msgs = messages();
     if (msgs.length) {
       const idx = selectedIndex(msgs);
-      const target = idx >= 0 ? msgs[idx] : msgs[msgs.length - 1];
-      for (const b of all('button, [role="button"]', target)) {
-        const lbl = label(b);
-        if (TOOLBAR_LABELS.has(lbl) || TOOLBAR_LABELS.has(textOf(b))) continue;
-        add(b);
+      const order = idx >= 0 && idx < msgs.length - 1 ? [msgs[idx], msgs[msgs.length - 1]] : [msgs[msgs.length - 1]];
+      // Navigate ONLY clickable items inside the chat message (links & action buttons, never message toolbars).
+      // Check the selected message first; if it has none, fall back to the newest message.
+      for (const target of order) {
+        for (const b of all('a[href], button, [role="button"], [role="link"]', target)) {
+          const lbl = label(b);
+          const txt = textOf(b);
+          if (TOOLBAR_LABELS.has(lbl) || TOOLBAR_LABELS.has(txt) || TOOLBAR_RE.test(lbl) || TOOLBAR_RE.test(txt)) continue;
+          add(b);
+        }
+        if (list.length) break;
       }
     }
-
-    const main = document.querySelector('main') || document.body;
-    const composer = messageBox()?.closest('form, fieldset, [class*="input"], [class*="composer"]') || null;
-    for (const b of all('button', main)) {
-      if (b.closest('user-query, model-response, nav, aside')) continue;
-      if (composer && composer.contains(b)) continue;
-      const lbl = label(b);
-      if (TOOLBAR_LABELS.has(lbl) || HIDE_APP.test(lbl) || /^(scroll to bottom|turn on temporary chat|open menu for conversation actions\.?)$/i.test(lbl)) continue;
-      if (/^(chat|task)$/i.test(textOf(b))) continue;
-      add(b);
-    }
-
-    const plus = uploadToolsButton();
-    if (plus) add(plus, 'Upload and tools');
-    const { chatBtn, taskBtn } = chatTaskButtons();
-    if (chatBtn) add(chatBtn, isButtonSelected(chatBtn) ? 'Chat, selected' : 'Chat');
-    if (taskBtn) add(taskBtn, isButtonSelected(taskBtn) ? 'Task, selected' : 'Task');
-    const mic = dictateButton();
-    if (mic) add(mic, /stop/i.test(label(mic)) ? 'Stop recording' : 'Record');
-    const mode = all('button[aria-label^="Open mode picker"]')[0];
-    if (mode) add(mode);
 
     return list;
   }
@@ -687,6 +723,7 @@
     'Home/Summary_Selected_Message_Headphones': () => headphoneSay(summarizeMessage(currentMessage())),
     'Home/Center_Current_Message': () => { currentMessage()?.scrollIntoView({ block: 'center' }); },
     'Home/Jump_To_End_Of_Conversation': () => { const list = messages(); selectMessage(list, list.length - 1); },
+    'Home/Chat_Top_Bottom_Headphones': () => headphoneSay(chatTopBottom()),
     'Home/Reply_To_Message': () => { messageBox()?.focus(); },
     'Home/Previous_Chat': () => moveChat(-1),
     'Home/Next_Chat': () => moveChat(1),
