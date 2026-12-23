@@ -72,3 +72,10 @@ Every new site script (`page.js`), `hide-popups.js`, VoiceGrid boards (`<site>.j
 5. **Always commit, open PRs, and squash-merge** once all tests and checks pass:
    - **VoiceGrid:** push `<site>-site`, open PR into `main`, squash-merge, and update local `main`.
    - **grid3-web-grids:** push `feat/<site>-grid`, open PR into `dev`, squash-merge into `dev`. Then publish by opening a PR from `dev` to `main` (summarizing user changes and what was tested in VoiceGrid & Grid 3), squash-merging into `main`, and merging `origin/main` back into `dev` and pushing `dev`.
+
+## 7. Reporting Format (End-of-Task & Handoff)
+
+- Label and reference every finding in the summary as **`F1`, `F2`, `F3`, ...** (e.g., `F1: ...`, `F2: ...`).
+- At the **bottom** of the message, always include:
+  1. **What's expected of you in testing:** concrete manual steps the user needs to run on-device (e.g., importing the `.gridset`, signing in, checking headphone vs. speaker routing).
+  2. **Next options (`A`, `B`, `C`, ...):** present all follow-up choices as lettered options (`A.`, `B.`, `C.`) so the user can reply with a single letter.
