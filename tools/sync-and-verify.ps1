@@ -49,7 +49,8 @@ if (-not $SkipPlaywright) {
     if (-not (Test-Path -LiteralPath $nm)) {
         $commonGit = (git -C $repo rev-parse --git-common-dir 2>$null)
         if ($commonGit) {
-            $mainRoot = Split-Path (Resolve-Path (Join-Path $repo $commonGit)).Path -Parent
+            $gitDir = if ([IO.Path]::IsPathRooted($commonGit)) { $commonGit } else { Join-Path $repo $commonGit }
+            $mainRoot = Split-Path (Resolve-Path $gitDir).Path -Parent
             $mainNm = Join-Path $mainRoot 'tests\node_modules'
             if (Test-Path -LiteralPath $mainNm) {
                 New-Item -ItemType Junction -Path $nm -Target $mainNm | Out-Null
