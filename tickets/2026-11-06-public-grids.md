@@ -33,6 +33,10 @@ work:
 
 ## Status
 
+- 2026-12-17: Muse: the block list is gone (operator). Every approval button, More item and Settings control is a
+  choice, "Always allow ..." included (PR 88 to 91). Never hide a choice that other users of a site have. Imported
+  in Grid 3; the operator reported that it works.
+
 - 2026-11-19: Muse: a mouse click outlines the clicked message, and Read options, Up and Down use the outlined
   message's options first, so Prev and Next msg and Next option no longer stick on a browser preview message.
   "Always allow ..." is no longer an approval choice. Tested on the mock page; gridset rebuild and Grid 3 check pending.
