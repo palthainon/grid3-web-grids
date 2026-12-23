@@ -390,6 +390,78 @@ try {
     await context.close();
   }
 
+  if (!only || only === 'gemini' || only === 'gemini-built') {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+    await context.route('https://gemini.google.com/**', (r) => r.fulfill({ contentType: 'text/html', body: readFileSync(join(here, 'gemini-chat-mock.html'), 'utf8') }));
+    const page = await context.newPage();
+    await page.goto('https://gemini.google.com/app');
+    const ids = builtCommandIds('Gemini.gridset');
+    const heard = () => page.evaluate(() => { const b = document.querySelectorAll('#grid3-headphone button'); return b.length ? b[b.length - 1]._grid_getHotSpotAuditoryFeedbackText() : ''; });
+    console.log('-- Gemini.gridset commandids (mock page, no page script injected)');
+    check('Gemini built set carries Load and Gemini commands', !!ids['Load'] && !!ids['Home/Read_Selected_Message'] && !!ids['Mode/Toggle_Task_Headphones'] && !!ids['Tools/Open_Headphones'] && !!ids['Voice/Dictate_Headphones']);
+    check('Gemini commandids hold no space, hyphen or slash', Object.values(ids).every((id) => !/[ \-/]/.test(id)));
+    await runBuilt(page, ids['Load']);
+    check('Gemini Get app buttons hidden (top and sidebar)', !(await page.locator('#getAppTop').isVisible()) && !(await page.locator('#getAppSide').isVisible()));
+    const read = await runBuilt(page, ids['Home/Read_Selected_Message']);
+    check('Read msg preserves block pauses, table commas, and summarizes code block',
+      read.includes('Overview.') && read.includes('Medication, Dose.') && read.includes('Python code block.') && !read.includes('print("hello")'), read);
+    await runBuilt(page, ids['Home/Preview_Selected_Message_Headphones']);
+    const sum = await heard();
+    check('Long message preview summarizes word count, sections, bullets, and 1 code block (not double-counted)',
+      sum.startsWith('Gemini, about ') && sum.includes('2 sections') && sum.includes('2 bullet points') && sum.includes('1 code block') && sum.includes('Sections: Overview; Steps.'), sum);
+    await runBuilt(page, ids['Home/Previous_Message']);
+    const userRead = await runBuilt(page, ids['Home/Read_Selected_Message']);
+    check('User message preserves <tag>, &, quotes, 100%', userRead.includes('<tag>') && userRead.includes('&') && userRead.includes('"quotes"') && userRead.includes('100%'), userRead);
+    // Sidebar closed -> Next chat opens sidebar and Grid 3 sayLater reads first item ("Agent")
+    await runBuilt(page, ids['Home/Next_Chat']);
+    await runBuilt(page, ids['Home/Read_Selected_Chat_Name_Headphones']);
+    await page.waitForTimeout(300);
+    check('Closed sidebar: Next chat + Read_Selected_Chat_Name_Headphones announces Agent', (await heard()) === 'Agent', await heard());
+    await runBuilt(page, ids['Home/Select_Headphones']);
+    check('Select on outlined sidebar item clicks Agent and announces it', (await heard()) === 'Opened Agent', await heard());
+    await page.waitForTimeout(500);
+    // Chat / Task slider
+    await runBuilt(page, ids['Mode/Toggle_Task_Headphones']);
+    check('Chat / Task switches to Task mode', (await heard()) === 'Task mode', await heard());
+    await runBuilt(page, ids['Mode/Toggle_Task_Headphones']);
+    check('Chat / Task switches back to Chat mode', (await heard()) === 'Chat mode', await heard());
+    // Upload & tools (+) menu stays OPEN when Grid 3 headphoneSay clicks inside overlay, and #grid3-headphone buttons do not leak!
+    await runBuilt(page, ids['Tools/Open_Headphones']);
+    check('Tools (+) opens Upload & tools menu and stays open after headphoneSay click',
+      await page.locator('[role="menu"]').isVisible() && (await heard()).includes('Upload and tools open'), await heard());
+    await runBuilt(page, ids['Options/Read_Headphones']);
+    const menuOpts = await heard();
+    check('Open menu options list Files and Create image without leaking #grid3-headphone dots',
+      menuOpts === '1, Files. 2, Create image.' && await page.locator('[role="menu"]').isVisible(), menuOpts);
+    await runBuilt(page, ids['Items/Close_Headphones']);
+    check('Close dismisses CDK menu and speaks Closed menu', (await page.locator('[role="menu"]').count()) === 0 && (await heard()) === 'Closed menu', await heard());
+    // Settings toggle via Open_Headphones (no double-headphoneSay empty overwrite!)
+    await runBuilt(page, ids['Places/Settings_Headphones']);
+    await page.waitForTimeout(300);
+    check('Places/Settings opens Settings dialog and speaks feedback', await page.locator('#settingsDlg').isVisible() && (await heard()) === 'Opened Settings', await heard());
+    await runBuilt(page, ids['Items/Next']);
+    await runBuilt(page, ids['Items/Open_Headphones']);
+    await page.waitForTimeout(100);
+    check('Items/Open_Headphones on toggle speaks updated state (no double-headphoneSay silence)', (await heard()) === 'Dark theme, on', await heard());
+    await runBuilt(page, ids['Items/Close_Headphones']);
+    check('Close dismisses Settings dialog', (await page.locator('#settingsDlg').count()) === 0);
+    // Search -> Focus targets search input -> Search/Leave closes empty search
+    await runBuilt(page, ids['Places/Search_Headphones']);
+    await page.waitForTimeout(300);
+    await runBuilt(page, ids['Home/Focus_Message_Input']);
+    check('Focus_Message_Input focuses Search box while Search dialog is open', await page.evaluate(() => document.activeElement?.id === 'searchInput'));
+    await runBuilt(page, ids['Search/Leave']);
+    check('Search/Leave closes empty Search dialog', (await page.locator('#searchDlg').count()) === 0);
+    // Streaming <model-thoughts> fallback
+    await page.evaluate(() => { const r = document.createElement('model-response'); r.innerHTML = '<model-thoughts>Thinking...</model-thoughts>'; document.querySelector('main').appendChild(r); });
+    await runBuilt(page, ids['Home/Jump_To_End_Of_Conversation']);
+    check('Streaming model-thoughts says Gemini is still responding', (await runBuilt(page, ids['Home/Read_Selected_Message'])) === 'Gemini is still responding');
+    // Reload persistence via localStorage
+    await page.reload();
+    check('After reload, built Gemini command reloads from localStorage without loader', (await runBuilt(page, ids['Home/Read_Selected_Message'])).includes('Overview.'));
+    await context.close();
+  }
+
   if (!only || only === 'youtube') {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await context.addInitScript(siteScript('youtube-test'));

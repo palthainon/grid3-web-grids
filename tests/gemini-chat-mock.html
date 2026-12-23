@@ -1,0 +1,125 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Gemini Mock</title>
+<style>
+  body { background: #181819; color: #ededed; font-family: sans-serif; margin: 0; }
+  aside { position: fixed; left: 0; top: 0; bottom: 0; width: 260px; background: #202022; padding: 12px; }
+  aside.closed { display: none; }
+  main { margin-left: 280px; padding: 16px; }
+  .cdk-overlay-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.3); }
+  [role="menu"] { position: fixed; left: 320px; bottom: 100px; background: #2a2a2d; padding: 8px; z-index: 100; }
+  [role="dialog"] { position: fixed; left: 320px; top: 80px; background: #2a2a2d; padding: 16px; z-index: 100; }
+</style></head>
+<body>
+<button id="menuBtn" aria-label="Main menu">Menu</button>
+<button id="getAppTop" aria-label="Get app"><span>download</span> Get app</button>
+<aside id="sidebar" class="closed">
+  <a href="/app" aria-label="Gemini - new chat">Gemini</a>
+  <button aria-label="Search chats" id="searchBtn">Search chats</button>
+  <button aria-label="Close sidebar" id="closeSide">X</button>
+  <a href="/agent" id="navAgent">Agent</a>
+  <a href="/app" id="navNew">New chat</a>
+  <a href="/library" id="navLibrary">Library</a>
+  <a href="/scheduled" id="navScheduled">Scheduled</a>
+  <a href="/customize" id="navCustomize">Customize</a>
+  <a href="/app/c1" id="chat1">Weekly notes</a>
+  <a href="/app/c2" id="chat2">Recipe ideas</a>
+  <button aria-label="Settings" id="settingsBtn">Settings</button>
+  <button id="getAppSide">Get App</button>
+</aside>
+<main>
+  <user-query id="m1">
+    <p>Test &lt;tag&gt; &amp; "quotes" 100%</p>
+    <button aria-label="Copy prompt">Copy prompt</button>
+    <button aria-label="Edit">Edit</button>
+  </user-query>
+  <model-response id="m2">
+    <h2>Overview</h2>
+    <p>Here is a longer explanation of the topic with enough words to trigger the automatic summary mode for switch scanning users in headphones so they can decide whether to read the whole response or move on to the next message quickly and easily.</p>
+    <h2>Steps</h2>
+    <ul><li>First step item</li><li>Second step item</li></ul>
+    <table><tr><th>Medication</th><th>Dose</th></tr><tr><td>Vitamin D</td><td>1000 IU</td></tr></table>
+    <code-block><div class="code-block-decoration"><span>Python</span></div><pre><code>print("hello")</code></pre></code-block>
+    <button aria-label="Good response">Good response</button>
+    <button aria-label="Copy">Copy</button>
+  </model-response>
+  <div id="composer">
+    <button id="plusBtn" aria-label="Upload & tools">+</button>
+    <div id="promptBox" contenteditable="true" role="textbox" aria-label="Enter a prompt for Gemini"></div>
+    <button id="modeBtn" aria-label="Open mode picker, currently Helium">Helium</button>
+    <button id="micBtn" aria-label="Dictate (^⇧D)">Mic</button>
+  </div>
+  <div id="slider">
+    <button id="chatMode" aria-pressed="true">Chat</button>
+    <button id="taskMode" aria-pressed="false">Task</button>
+  </div>
+</main>
+<script>
+  window.events = [];
+  const sidebar = document.getElementById('sidebar');
+  document.getElementById('menuBtn').onclick = () => { sidebar.classList.remove('closed'); window.events.push('open-sidebar'); };
+  document.getElementById('closeSide').onclick = () => { sidebar.classList.add('closed'); window.events.push('close-sidebar'); };
+  for (const id of ['navAgent', 'navNew', 'navLibrary', 'navScheduled', 'navCustomize', 'chat1', 'chat2']) {
+    document.getElementById(id).onclick = (e) => { e.preventDefault(); window.events.push('click:' + id); };
+  }
+  document.getElementById('chatMode').onclick = () => {
+    document.getElementById('chatMode').setAttribute('aria-pressed', 'true');
+    document.getElementById('taskMode').setAttribute('aria-pressed', 'false');
+    window.events.push('mode:chat');
+  };
+  document.getElementById('taskMode').onclick = () => {
+    document.getElementById('chatMode').setAttribute('aria-pressed', 'false');
+    document.getElementById('taskMode').setAttribute('aria-pressed', 'true');
+    window.events.push('mode:task');
+  };
+  document.getElementById('micBtn').onclick = () => {
+    const b = document.getElementById('micBtn');
+    const stop = /Stop/.test(b.getAttribute('aria-label'));
+    b.setAttribute('aria-label', stop ? 'Dictate (^⇧D)' : 'Stop dictating');
+    window.events.push(stop ? 'mic:stop' : 'mic:start');
+  };
+  // Angular CDK-like menu that closes if ANY click lands outside the menu!
+  let activeMenu = null;
+  document.addEventListener('click', (e) => {
+    if (activeMenu && !activeMenu.contains(e.target) && e.target !== document.getElementById('plusBtn')) {
+      activeMenu.remove(); activeMenu = null;
+      document.querySelector('.cdk-overlay-backdrop')?.remove();
+      window.events.push('menu:closed-outside');
+    }
+  });
+  document.getElementById('plusBtn').onclick = () => {
+    if (activeMenu) { activeMenu.remove(); activeMenu = null; document.querySelector('.cdk-overlay-backdrop')?.remove(); return; }
+    const bd = document.createElement('div');
+    bd.className = 'cdk-overlay-backdrop cdk-overlay-backdrop-showing';
+    bd.onclick = () => { activeMenu?.remove(); activeMenu = null; bd.remove(); window.events.push('menu:closed-backdrop'); };
+    document.body.appendChild(bd);
+    const m = document.createElement('div');
+    m.setAttribute('role', 'menu');
+    m.className = 'mat-mdc-menu-panel';
+    m.innerHTML = '<button role="menuitem">Files</button><button role="menuitem">Create image</button>';
+    m.querySelectorAll('button').forEach((b) => b.onclick = () => { window.events.push('menu-item:' + b.textContent); m.remove(); activeMenu = null; bd.remove(); });
+    document.body.appendChild(m);
+    activeMenu = m;
+    window.events.push('menu:open');
+  };
+  document.getElementById('searchBtn').onclick = () => {
+    if (document.getElementById('searchDlg')) return;
+    const d = document.createElement('div');
+    d.id = 'searchDlg'; d.setAttribute('role', 'dialog');
+    d.innerHTML = '<input id="searchInput" role="searchbox" /><button aria-label="Close">X</button>';
+    d.querySelector('button').onclick = () => { d.remove(); window.events.push('search:close'); };
+    document.body.appendChild(d);
+    window.events.push('search:open');
+  };
+  document.getElementById('settingsBtn').onclick = () => {
+    if (document.getElementById('settingsDlg')) return;
+    const d = document.createElement('div');
+    d.id = 'settingsDlg'; d.setAttribute('role', 'dialog');
+    d.innerHTML = '<button role="switch" aria-checked="false">Dark theme</button><button aria-label="Close">X</button>';
+    const sw = d.querySelector('[role="switch"]');
+    sw.onclick = () => sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+    d.querySelector('[aria-label="Close"]').onclick = () => d.remove();
+    document.body.appendChild(d);
+    window.events.push('settings:open');
+  };
+</script>
+</body></html>
