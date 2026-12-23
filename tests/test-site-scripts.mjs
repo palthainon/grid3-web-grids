@@ -432,11 +432,28 @@ try {
     await runBuilt(page, ids['Home/Chat_Top_Bottom_Headphones']);
     const tb2 = await heard();
     check('Top / Bottom jumps between top and bottom of chat menu', tb1.includes('Top of menu') && tb2.includes('Bottom of menu'), `${tb1} | ${tb2}`);
-    // Read options ONLY navigates clickable items inside the chat (Google Weather), never Reply to message or More options
+    // Read options ONLY navigates clickable items inside the chat (Google Weather), never Reply to message, More options, or bare citation numbers [1]/[2]
     await runBuilt(page, ids['Options/Read_Headphones']);
     const chatOpts = await heard();
-    check('Read options lists ONLY clickable chat items (no Reply to message / More options)',
+    check('Read options lists ONLY real clickable chat items (no Reply/More or bare 1/2 citations)',
       chatOpts === '1, Google Weather.', chatOpts);
+    // Agent full-width row with right-aligned blue user bubble says "You.", not "Gemini."
+    await page.evaluate(() => {
+      document.querySelectorAll('user-query, model-response').forEach((e) => e.style.display = 'none');
+      const row = document.createElement('div');
+      row.id = 'agentUserRow';
+      row.style.cssText = 'display:flex;justify-content:flex-end;width:100%';
+      row.innerHTML = '<div style="background:rgb(30,90,220);padding:8px;width:200px">Hello agent from user</div><button aria-label="More options">...</button>';
+      document.querySelector('main').appendChild(row);
+    });
+    await runBuilt(page, ids['Home/Jump_To_End_Of_Conversation']);
+    await runBuilt(page, ids['Home/Preview_Selected_Message_Headphones']);
+    const agentUserPrev = await heard();
+    check('Agent blue/right-aligned user bubble previews as You, not Gemini', agentUserPrev.startsWith('You.'), agentUserPrev);
+    await page.evaluate(() => {
+      document.getElementById('agentUserRow')?.remove();
+      document.querySelectorAll('user-query, model-response').forEach((e) => e.style.display = '');
+    });
     await runBuilt(page, ids['Home/Next_Chat']); // wrap back to Agent
     await runBuilt(page, ids['Home/Select_Headphones']);
     check('Select on outlined sidebar item clicks Agent and announces it', (await heard()) === 'Opened Agent', await heard());
