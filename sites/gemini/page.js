@@ -519,10 +519,12 @@
   const HIDE_APP = /\b(get app|get the gemini app|download app|download the gemini app)\b/i;
 
   function controlName(el) {
-    let text = clean(el.getAttribute('aria-label') || '') || firstLine(el);
+    const aria = clean(el.getAttribute('aria-label') || '');
+    const full = textOf(el);
+    let text = (full && full.length > aria.length) ? full : (aria || full);
     if (el.matches('input') || !text) {
       const holder = el.labels?.[0] || el.closest('label') || el.parentElement;
-      text = clean(el.getAttribute('aria-label') || '') || clean((holder?.innerText || '').split('\n').slice(0, 2).join('. '));
+      text = aria || clean((holder?.innerText || '').split('\n').slice(0, 2).join('. '));
     }
     const on = el.matches('input') ? el.checked : el.getAttribute('aria-checked');
     if (isToggle(el)) return `${text}, ${on === true || on === 'true' ? 'on' : 'off'}`;
@@ -676,8 +678,10 @@
           const txt = textOf(b);
           if (TOOLBAR_LABELS.has(lbl) || TOOLBAR_LABELS.has(txt) || TOOLBAR_RE.test(lbl) || TOOLBAR_RE.test(txt)) continue;
           // Skip bare numeric citation/footnote badges like "1", "2", "[1]" so Read options never says "1, 1. 2, 2."
+          // Always prefer the fullest visible option text (all lines) over a short aria-label so Read options reads the whole option.
           const bareNum = /^\[?\d+\]?$/;
-          const best = (lbl && !bareNum.test(lbl)) ? lbl : (txt && !bareNum.test(txt)) ? txt : (title && !bareNum.test(title)) ? title : '';
+          const candidates = [txt, lbl, title].filter((s) => s && !bareNum.test(s));
+          const best = candidates.sort((a, c) => c.length - a.length)[0] || '';
           if (!best) continue;
           add(b, best);
         }

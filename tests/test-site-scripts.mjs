@@ -432,11 +432,11 @@ try {
     await runBuilt(page, ids['Home/Chat_Top_Bottom_Headphones']);
     const tb2 = await heard();
     check('Top / Bottom jumps between top and bottom of chat menu', tb1.includes('Top of menu') && tb2.includes('Bottom of menu'), `${tb1} | ${tb2}`);
-    // Read options ONLY navigates clickable items inside the chat (Google Weather), never Reply to message, More options, or bare citation numbers [1]/[2]
+    // Read options ONLY navigates clickable items inside the chat, skips bare 1/2 citations, and reads FULL multi-line option text (not truncated short aria-label)
     await runBuilt(page, ids['Options/Read_Headphones']);
     const chatOpts = await heard();
-    check('Read options lists ONLY real clickable chat items (no Reply/More or bare 1/2 citations)',
-      chatOpts === '1, Google Weather.', chatOpts);
+    check('Read options reads full option text (no short aria-label truncation, no Reply/More or 1/2 citations)',
+      chatOpts === '1, Google Weather. 2, Option A Set an 11:00 AM reminder to complete timecards.', chatOpts);
     // Agent full-width row with right-aligned blue user bubble says "You.", not "Gemini."
     await page.evaluate(() => {
       document.querySelectorAll('user-query, model-response').forEach((e) => e.style.display = 'none');
