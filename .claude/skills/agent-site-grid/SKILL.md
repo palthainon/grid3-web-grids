@@ -1,6 +1,6 @@
 ---
 name: agent-site-grid
-description: Build, audit, and validate a new AI-agent or web-app grid set (VoiceGrid-first, dual fresh-subagent switch audits, then Grid 3 port and live validation). Use when adding a new web agent (Gemini, ChatGPT, Claude, Perplexity, etc.) or bringing a web site to 1:1 Muse AAC parity across VoiceGrid and Grid 3.
+description: Build, audit, and validate a new AI-agent or web-app grid set (VoiceGrid-first, dual fresh-subagent switch audits, then Grid 3 port and live validation). Use when adding a new web agent (Gemini, ChatGPT, Claude, Perplexity, etc.) or bringing a web site to 1:1 Muse AAC parity across VoiceGrid and Grid 3. Also use when changing any existing agent grid (Muse, Gemini), to test its permission prompts by name and carry the change to the other agent grids.
 ---
 
 # Agent & Web-App Grid Workflow (VoiceGrid -> Dual Switch Audit -> Grid 3)
@@ -73,7 +73,44 @@ Every new site script (`page.js`), `hide-popups.js`, VoiceGrid boards (`<site>.j
    - **VoiceGrid:** push `<site>-site`, open PR into `main`, squash-merge, and update local `main`.
    - **grid3-web-grids:** push `feat/<site>-grid`, open PR into `dev`, squash-merge into `dev`. Then publish by opening a PR from `dev` to `main` (summarizing user changes and what was tested in VoiceGrid & Grid 3), squash-merging into `main`, and merging `origin/main` back into `dev` and pushing `dev`.
 
-## 7. Reporting Format (End-of-Task & Handoff)
+## 7. Permission Prompts: Check Every Type by Name (every new agent grid, every agent grid change)
+
+An agent asks before it acts for the user. The user must be able to hear and press everything on that prompt.
+`tests/permission-prompts.mjs` holds the named list. Run it on every agent site, not only the one you changed:
+
+```powershell
+node tests\test-site-scripts.mjs prompts
+```
+
+| Prompt to test | Prompt to test |
+|---|---|
+| Send an email | Delete something |
+| Reply to an email | Share a file |
+| Reply all | Post in public |
+| Reply all as the main button | Buy or pay |
+| Forward an email | Connect an account |
+| Send a text or chat message | Use a tool or app |
+| Create a calendar event | Control the browser or computer |
+| Change a calendar event | Run a scheduled task |
+
+- **What passes:** `Next option` reaches every button, radio, checkbox and dropdown on the prompt, wherever it sits (dialog, inside the newest message, below it). The buttons that answer the prompt come first. `Select` presses the one outlined.
+- **Never hide a choice** a non-disabled user has, such as "Always allow", Delete or payment (operator, 2026-12-17).
+- **New agent site:** add it to `AGENT_SITES` in that file. The test fails while a messaging site is missing.
+- **New kind of prompt:** add it to `PROMPTS` with a name, and to the table above, in the same PR as the fix.
+- **Mock is not live.** Only "Send an email" on Muse has been read on a real page (2026-11-12). When a real prompt is on screen, read it with `Read options`, then record its buttons and the date in `docs/sites/<site>.md` and in `seen`. Never press its answer buttons: a person does that.
+- **Report by name:** list each prompt with its result per site, as passed on the mock, seen live, seen in Grid 3 or untested.
+
+## 8. Carry a Change to the Other Agent Grids
+
+When you change one agent grid (Muse, Gemini or a later one), check every other folder in `sites/` whose `site.psd1` has `Template = 'messaging'`, in the same task:
+
+1. Try the same fault on the other site's mock page. Write down whether it happens there.
+2. If it applies, fix it there too, add the check for both sites, and rebuild both `.gridset` files.
+3. If it does not apply, say why in the PR (for example, the site has no such control).
+4. Check the VoiceGrid copy of each `page.js` you changed (`sites/<site>/page.js` there). It must match, or the PR says it is still to be ported.
+5. The PR and the report name every agent grid with one of: **updated**, **not affected (why)** or **still to do**.
+
+## 9. Reporting Format (End-of-Task & Handoff)
 
 - Label and reference every finding in the summary as **`F1`, `F2`, `F3`, ...** (e.g., `F1: ...`, `F2: ...`).
 - At the **bottom** of the message, always include:

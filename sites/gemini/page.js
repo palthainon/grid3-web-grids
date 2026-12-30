@@ -568,40 +568,53 @@
   }
 
   // --- Prompts that wait for an answer, such as sending an email (2026-12-30) ---
-  // No real Gemini prompt has been seen yet, so a prompt is found by its buttons: one that goes ahead and one that
-  // declines, together in a dialog, in the newest message or below it. Message toolbars and the composer never count.
-  const GO_AHEAD = /^(confirm|send|allow|always allow|approve|accept|yes|continue|proceed|submit|create|save|delete|schedule|book)\b/i;
+  // No real Gemini prompt has been seen yet, so a prompt is found by its buttons: one that declines and any other
+  // beside it, in a dialog, in the newest message or below it. The words on the other button do not matter ("Place
+  // order", "Connect"): a list of them missed 7 of the 16 named prompts (tests/permission-prompts.mjs).
+  const NOT_AN_ANSWER = /^(edit|view|view and edit message|show more|show less|copy|more options)$/i;
   const REPLY = /^reply( all| to all| to everyone)?$/i;
-  const DECLINE = /^(cancel|don.t (send|allow)|do not (send|allow)|no|no,? thanks|deny|decline|not now|discard|reject|skip|dismiss)\b/i;
+  const DECLINE = /^(cancel|don.t (send|allow)|do not (send|allow)|no|no,? thanks|deny|decline|not now|discard|reject|skip|dismiss|block|maybe later)\b/i;
   const NOT_PROMPT = 'button[aria-label="Copy prompt"], button[aria-label="Good response"], button[aria-label="More options"], ' +
     'button[aria-label="Reply to message"], [role="textbox"][aria-label*="prompt" i], [contenteditable="true"][aria-label*="prompt" i], ' +
     '[contenteditable="true"][aria-label*="Ask Gemini" i], textarea[aria-label*="prompt" i], textarea[aria-label*="Ask Gemini" i]';
+
+  const pushes = (root) => all('button, [role="button"]', root).filter((b) => !b.disabled && !isToggle(b) && !isDropdown(b)
+    && !b.closest('#grid3-headphone') && !NOT_AN_ANSWER.test(textOf(b)) && !/^close/i.test(label(b)));
+
+  // The smallest box that holds a declining button and another button to answer with, or null.
+  function answerRow(no) {
+    let box = no.parentElement;
+    while (box && box !== document.body && !pushes(box).some((b) => b !== no && !no.contains(b))) box = box.parentElement;
+    return box === document.body ? null : box;
+  }
 
   function promptBox() {
     const newest = messages().pop();
     if (!newest) return null;
     const side = sidebarRoot();
-    const pressable = all('button, [role="button"]').filter((b) => !b.disabled && !side?.contains(b) && !b.closest('#grid3-headphone')
+    const outside = (box) => !box || box === newest || box.contains(newest) || box.matches('main, body, message-content') || !!box.querySelector(NOT_PROMPT);
+    const declines = pushes(document).filter((b) => DECLINE.test(textOf(b)) && !side?.contains(b)
       && (newest.contains(b) || (newest.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)));
-    const goes = pressable.filter((b) => GO_AHEAD.test(textOf(b)) || REPLY.test(textOf(b)));
-    for (const no of pressable.filter((b) => DECLINE.test(textOf(b))).reverse()) {
-      let box = no.parentElement;
-      while (box && box !== newest && !box.contains(newest) && !box.querySelector(NOT_PROMPT) && !goes.some((b) => box.contains(b))) box = box.parentElement;
-      if (!box || box === newest || box.contains(newest) || box.querySelector(NOT_PROMPT) || !goes.some((b) => box.contains(b))) continue;
+    for (const no of declines.reverse()) {
+      let box = answerRow(no);
+      if (outside(box)) continue;
       // Take in the rest of the prompt, such as its recipients, but not the whole message or its text block.
-      for (let up = box.parentElement; up && up !== newest && !up.contains(newest) && !up.matches('main, body, message-content') && !up.querySelector(NOT_PROMPT); up = up.parentElement) box = up;
+      while (!outside(box.parentElement)) box = box.parentElement;
       return box;
     }
     return null;
   }
 
   // The buttons that answer the prompt first, then its other controls. Reply and Reply all count as answers only
-  // when nothing else goes ahead. Links in a found prompt stay out here: they are message options.
+  // when nothing else goes ahead.
   function answersFirst(list) {
-    const goes = list.some((el) => el.matches('button, [role="button"]') && GO_AHEAD.test(textOf(el)));
-    const answers = list.filter((el) => el.matches('button, [role="button"]') && !isToggle(el) && !isDropdown(el)
-      && (GO_AHEAD.test(textOf(el)) || DECLINE.test(textOf(el)) || (!goes && REPLY.test(textOf(el)))));
-    return answers.some((el) => DECLINE.test(textOf(el))) && answers.length > 1 ? [...answers, ...list.filter((el) => !answers.includes(el))] : list;
+    const no = list.filter((el) => DECLINE.test(textOf(el)) && el.matches('button, [role="button"]')).pop();
+    const row = no && answerRow(no);
+    if (!row) return list;
+    const beside = pushes(row).filter((el) => list.includes(el));
+    const goes = beside.some((el) => el !== no && !REPLY.test(textOf(el)));
+    const answers = beside.filter((el) => !goes || !REPLY.test(textOf(el)));
+    return [...answers, ...list.filter((el) => !answers.includes(el))];
   }
 
   const item = { name: '' };
