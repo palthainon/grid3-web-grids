@@ -514,12 +514,17 @@
 
   // --- Controls, Menus, Dialogs, and Items (More Tools) ---
   const CONTROL = 'button, [role="button"], a[href], input[type="radio"], input[type="checkbox"], [role="switch"], [role="checkbox"], ' +
-    '[role="radio"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], select';
+    '[role="radio"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="combobox"]:not(input), select';
+  const isDropdown = (el) => el.matches('select, [role="combobox"]:not(input), [aria-haspopup="listbox"]');
   const isToggle = (el) => el.matches('input, [role="switch"], [role="checkbox"], [role="radio"], [role="menuitemcheckbox"], [role="menuitemradio"]');
   const HIDE_APP = /\b(get app|get the gemini app|download app|download the gemini app)\b/i;
 
   function controlName(el) {
     const aria = clean(el.getAttribute('aria-label') || '');
+    if (el.matches('select, [role="combobox"]')) {
+      const name = aria || clean(el.labels?.[0]?.childNodes[0]?.textContent), value = clean(el.matches('select') ? el.selectedOptions[0]?.text : el.innerText);
+      return [name, value !== name && value, 'dropdown'].filter(Boolean).join(', ');
+    }
     const full = textOf(el);
     let text = (full && full.length > aria.length) ? full : (aria || full);
     if (el.matches('input') || !text) {
@@ -540,6 +545,63 @@
       return true;
     });
     return found.filter((e) => !found.some((o) => o !== e && o.contains(e) && controlName(o) === controlName(e)));
+  }
+
+  // Presses a control and gives the words to say. A plain select moves to its next entry (Muse does the same);
+  // other dropdowns open, and their entries become the options.
+  function pressControl(el, name) {
+    if (el.matches('select')) {
+      const usable = [...el.options].filter((o) => !o.disabled);
+      const to = usable[(usable.indexOf(el.selectedOptions[0]) + 1) % usable.length];
+      if (!to) return name;
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, to.value);
+      for (const type of ['input', 'change']) el.dispatchEvent(new Event(type, { bubbles: true }));
+      return controlName(el);
+    }
+    if (isDropdown(el)) {
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      el.click();
+      return 'More choices. Press Next option.';
+    }
+    el.click();
+    return isToggle(el) && el.isConnected ? controlName(el) : name;
+  }
+
+  // --- Prompts that wait for an answer, such as sending an email (2026-12-30) ---
+  // No real Gemini prompt has been seen yet, so a prompt is found by its buttons: one that goes ahead and one that
+  // declines, together in a dialog, in the newest message or below it. Message toolbars and the composer never count.
+  const GO_AHEAD = /^(confirm|send|allow|always allow|approve|accept|yes|continue|proceed|submit|create|save|delete|schedule|book)\b/i;
+  const REPLY = /^reply( all| to all| to everyone)?$/i;
+  const DECLINE = /^(cancel|don.t (send|allow)|do not (send|allow)|no|no,? thanks|deny|decline|not now|discard|reject|skip|dismiss)\b/i;
+  const NOT_PROMPT = 'button[aria-label="Copy prompt"], button[aria-label="Good response"], button[aria-label="More options"], ' +
+    'button[aria-label="Reply to message"], [role="textbox"][aria-label*="prompt" i], [contenteditable="true"][aria-label*="prompt" i], ' +
+    '[contenteditable="true"][aria-label*="Ask Gemini" i], textarea[aria-label*="prompt" i], textarea[aria-label*="Ask Gemini" i]';
+
+  function promptBox() {
+    const newest = messages().pop();
+    if (!newest) return null;
+    const side = sidebarRoot();
+    const pressable = all('button, [role="button"]').filter((b) => !b.disabled && !side?.contains(b) && !b.closest('#grid3-headphone')
+      && (newest.contains(b) || (newest.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    const goes = pressable.filter((b) => GO_AHEAD.test(textOf(b)) || REPLY.test(textOf(b)));
+    for (const no of pressable.filter((b) => DECLINE.test(textOf(b))).reverse()) {
+      let box = no.parentElement;
+      while (box && box !== newest && !box.contains(newest) && !box.querySelector(NOT_PROMPT) && !goes.some((b) => box.contains(b))) box = box.parentElement;
+      if (!box || box === newest || box.contains(newest) || box.querySelector(NOT_PROMPT) || !goes.some((b) => box.contains(b))) continue;
+      // Take in the rest of the prompt, such as its recipients, but not the whole message or its text block.
+      for (let up = box.parentElement; up && up !== newest && !up.contains(newest) && !up.matches('main, body, message-content') && !up.querySelector(NOT_PROMPT); up = up.parentElement) box = up;
+      return box;
+    }
+    return null;
+  }
+
+  // The buttons that answer the prompt first, then its other controls. Reply and Reply all count as answers only
+  // when nothing else goes ahead. Links in a found prompt stay out here: they are message options.
+  function answersFirst(list) {
+    const goes = list.some((el) => el.matches('button, [role="button"]') && GO_AHEAD.test(textOf(el)));
+    const answers = list.filter((el) => el.matches('button, [role="button"]') && !isToggle(el) && !isDropdown(el)
+      && (GO_AHEAD.test(textOf(el)) || DECLINE.test(textOf(el)) || (!goes && REPLY.test(textOf(el)))));
+    return answers.some((el) => DECLINE.test(textOf(el))) && answers.length > 1 ? [...answers, ...list.filter((el) => !answers.includes(el))] : list;
   }
 
   const item = { name: '' };
@@ -587,6 +649,7 @@
     const name = itemName(el);
     const toggle = isToggle(el);
     clearItems();
+    if (isDropdown(el)) return pressControl(el, name);
     if (el.matches('[aria-haspopup], [aria-expanded]')) el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     el.click();
     return toggle ? sayLater(() => controlName(el)) : name;
@@ -647,7 +710,7 @@
     if (menu) return controls(menu).map((el) => ({ el, name: controlName(el), fromMenu: true }));
 
     const dialog = openDialog();
-    if (dialog) return controls(dialog).map((el) => ({ el, name: controlName(el), fromDialog: true }));
+    if (dialog) return answersFirst(controls(dialog)).map((el) => ({ el, name: controlName(el), fromDialog: true }));
 
     const onAccounts = /(^|\.)accounts\.google\.com$/.test(location.hostname);
     const signIn = signInButtons();
@@ -664,6 +727,9 @@
       seen.add(el);
       list.push({ el, name });
     };
+
+    const prompt = promptBox();
+    if (prompt) answersFirst(controls(prompt).filter((el) => !el.matches('a[href]'))).forEach((el) => add(el));
 
     const msgs = messages();
     if (msgs.length) {
@@ -685,7 +751,7 @@
           if (!best) continue;
           add(b, best);
         }
-        if (list.length) break;
+        if (list.some((o) => target.contains(o.el))) break;
       }
     }
 
@@ -728,8 +794,8 @@
         return 'Upload and tools open. Press Next option.';
       }
       if (choice.el === dictateButton()) return toggleDictate();
-      choice.el.click();
-      return `Selected ${choice.name}`;
+      const said = pressControl(choice.el, choice.name);
+      return said === choice.name ? `Selected ${choice.name}` : said;
     }
     if (chatRows().some((r) => r.classList.contains(CHAT_MARK))) return selectChat();
     if (items().some((e) => e.classList.contains(ITEM_MARK))) return openItem();
@@ -740,8 +806,7 @@
     const choice = optionEntries()[n - 1];
     if (!choice) return `No option ${n}`;
     if (choice.signIn || isSignIn(choice.el)) return pressSignIn(choice.el);
-    choice.el.click();
-    return choice.name;
+    return pressControl(choice.el, choice.name);
   }
 
   const COMMANDS = {
