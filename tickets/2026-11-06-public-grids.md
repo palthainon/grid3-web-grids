@@ -33,6 +33,13 @@ work:
 
 ## Status
 
+- 2026-12-30 (last): Added 16 named permission prompts (tests/permission-prompts.mjs), run on every agent site. They
+  showed Gemini missed 7 by their button words; it now finds a prompt by its declining button. The agent-site-grid and
+  site-grid skills require these checks, and carrying a change on one agent grid to the others (operator).
+
+- 2026-12-30 (later): Gemini: options reach every control on a prompt that waits for an answer, as on Muse. Tested on
+  the mock page only. Pending: a real Gemini prompt and a check in Grid 3.
+
 - 2026-12-30: Muse: Read options, Previous and Next option and Select reach every control on an approval card,
   Reply all in the email preview, radios and dropdowns included. Tested on the mock page. Pending: gridset rebuild, a
   real Reply all request, and a check in Grid 3.
