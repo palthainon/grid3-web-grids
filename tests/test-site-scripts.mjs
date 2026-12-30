@@ -1,7 +1,7 @@
 // Tests each site's page.js the way Grid 3 runs it: injected before the page loads (as
 // AddScriptToExecuteOnDocumentCreated does), then called as GridCommands.<commandid with / as .>().
 // Muse runs against tests\muse-chat-mock.html served as muse.ai. YouTube Test runs against live youtube.com.
-// Setup once: cd tests; npm install. Run: node tests\test-site-scripts.mjs [muse|youtube]
+// Setup once: cd tests; npm install. Run: node tests\test-site-scripts.mjs [muse|gemini|gemini-prompts|youtube]
 import { chromium } from 'playwright-core';
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -421,6 +421,74 @@ try {
     await page.reload();
     await runBuilt(page, ids['Load']);
     check('Read msg works again after a page load', (await runBuilt(page, ids['Home/Read_Selected_Message'])).startsWith('Muse: answer 12'));
+    await context.close();
+  }
+
+  // Prompts that wait for an answer (2026-12-30), each control in each place. No real Gemini prompt seen yet.
+  if (!only || only === 'gemini' || only === 'gemini-prompts') {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+    await context.addInitScript(siteScript('gemini'));
+    await context.route('https://gemini.google.com/**', (r) => r.fulfill({ contentType: 'text/html', body: readFileSync(join(here, 'gemini-chat-mock.html'), 'utf8') }));
+    console.log('-- Gemini prompts (mock page)');
+    const answers = '<button>Send</button><button>Cancel</button>';
+    const card = `<div>To: Pat. Cc: Sam. <a href="#x">a link</a></div><div><button>Reply all</button><button>Reply</button><button>Edit</button>
+      <label><input type="radio" name="to">To everyone</label><select aria-label="Recipients"><option>Reply</option><option>Reply all</option></select>
+      <div id="combo" role="combobox" tabindex="0" aria-label="Who gets it" aria-expanded="false">Sender only</div></div><div>${answers}</div>`;
+    const open = async (where, html) => {
+      const page = await context.newPage();
+      await page.goto('https://gemini.google.com/app');
+      await page.evaluate(([w, h]) => {
+        const d = document.createElement('div'); d.id = 'prompt'; d.innerHTML = h;
+        const m = document.getElementById('m2');
+        if (w === 'dialog') { d.setAttribute('role', 'dialog'); document.body.append(d); } else if (w === 'message') m.append(d); else m.after(d);
+        window.pressed = [];
+        d.querySelectorAll('button').forEach((b) => { b.onclick = () => window.pressed.push(b.textContent); });
+        const c = d.querySelector('#combo');
+        if (c) c.onclick = () => {
+          c.setAttribute('aria-expanded', 'true');
+          const box = document.createElement('div'); box.setAttribute('role', 'listbox');
+          for (const t of ['Sender only', 'Everyone']) { const o = document.createElement('div'); o.setAttribute('role', 'option'); o.textContent = t;
+            o.onclick = () => { c.textContent = t; box.remove(); }; box.append(o); }
+          document.body.append(box);
+        };
+      }, [where, html]);
+      return page;
+    };
+    const down = async (page, n) => { for (let i = 0; i < n; i++) await grid3(page, 'Gemini/Options/Down_Headphones'); };
+    const want = '1, Send. 2, Cancel. 3, Reply all. 4, Reply. 5, Edit. 6, To everyone, off. 7, Recipients, Reply, dropdown. 8, Who gets it, Sender only, dropdown.';
+    // A dialog lists its links too, as it did before.
+    const wantDialog = '1, Send. 2, Cancel. 3, a link. 4, Reply all. 5, Reply. 6, Edit. 7, To everyone, off. 8, Recipients, Reply, dropdown. 9, Who gets it, Sender only, dropdown.';
+    for (const where of ['dialog', 'message', 'below']) {
+      let page = await open(where, card);
+      const said = await grid3(page, 'Gemini/Options/Read');
+      check(`Gemini prompt (${where}): every control is a choice, answers first`, said.startsWith(where === 'dialog' ? wantDialog : want), said);
+      await down(page, where === 'dialog' ? 4 : 3);
+      check(`Gemini prompt (${where}): Select presses Reply all and nothing else`, (await grid3(page, 'Gemini/Home/Select')) === 'Selected Reply all' && JSON.stringify(await page.evaluate(() => window.pressed)) === '["Reply all"]');
+      await page.close();
+      page = await open(where, `<label><input type="radio" name="to">Reply all</label>${answers}`);
+      await down(page, 3);
+      check(`Gemini prompt (${where}): Select turns a Reply all radio on`, (await grid3(page, 'Gemini/Home/Select')) === 'Reply all, on');
+      await page.close();
+      page = await open(where, `<select aria-label="Recipients"><option>Reply</option><option>Reply all</option></select>${answers}`);
+      await down(page, 3);
+      check(`Gemini prompt (${where}): Select moves a dropdown to Reply all`, (await grid3(page, 'Gemini/Home/Select')) === 'Recipients, Reply all, dropdown');
+      await page.close();
+      page = await open(where, `<div id="combo" role="combobox" tabindex="0" aria-label="Who gets it" aria-expanded="false">Sender only</div>${answers}`);
+      await down(page, 3);
+      const opened = await grid3(page, 'Gemini/Home/Select');
+      await down(page, 2);
+      check(`Gemini prompt (${where}): Select opens a drawn dropdown and picks from it`, opened === 'More choices. Press Next option.' && (await grid3(page, 'Gemini/Home/Select')) === 'Selected Everyone' && (await page.locator('#combo').textContent()) === 'Everyone', opened);
+      await page.close();
+    }
+    let page = await open('message', card);
+    check('Gemini prompt: the message options still follow it', (await grid3(page, 'Gemini/Options/Read')).includes('Google Weather') && (await grid3(page, 'Gemini/Options/Read')).includes('complete timecards'));
+    await page.close();
+    page = await open('below', '<button>Reply all</button><button>Cancel</button>');
+    check('Gemini prompt: Reply all is the answer when nothing else goes ahead', (await grid3(page, 'Gemini/Options/Read')).startsWith('1, Reply all. 2, Cancel.'));
+    await page.close();
+    page = await open('below', '');
+    const plain = await grid3(page, 'Gemini/Options/Read');
+    check('Gemini with no prompt: options are the message options, no toolbar buttons', plain === '1, Google Weather. 2, Option A Set an 11:00 AM reminder to complete timecards.', plain);
     await context.close();
   }
 
