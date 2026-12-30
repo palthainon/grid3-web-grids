@@ -254,6 +254,18 @@ needs approval" and no card is on screen, Read options opens the Muse panel.
 Untested: Rename (it needs typing into a text box the grid does not focus), pressing Settings controls on the
 real page (only opening was tried), Open item on Attach file and Create a space. Not yet seen in Grid 3.
 
+## Every control on an approval card (2026-12-30)
+
+- This replaces "only `button`s outside the header and preview count as choices" (2026-11-12). The operator could not
+  reach Reply all on an email request. The mock showed why it can happen: a button inside the email preview, a radio
+  and a dropdown were all skipped.
+- Now every control on the card is a choice, in the preview too: buttons ("View and edit message" and "Copy"
+  included), radios, checkboxes and dropdowns. The buttons that answer the request come first, so Option 1 is still
+  Send. Links in the email's text and the header's details toggle stay out.
+- Select turns a radio on and says so, moves a plain dropdown to its next entry, and opens a drawn one, whose
+  entries then take its place in the list.
+- Tested on the mock page only. Where Muse draws Reply all on a real card is not seen yet. Untested in Grid 3.
+
 ## How to check page.js against the real page
 
 1. Use a Claude in Chrome tab signed in to Muse. The operator signs in; agents never enter credentials.
