@@ -22,6 +22,23 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File tools\install-grid3-click.ps1
 - Never install it on the end user's own device. It lets any program of that Windows user press Grid 3 cells.
 - Check it: `Get-ScheduledTask 'grid3-web-grids click'` and `%ProgramFiles%\grid3-web-grids\grid3-click.exe`.
 
+## Open, import, picture, close
+
+`tools/grid3.ps1` does these without computer use, on a test machine only:
+
+```powershell
+pwsh -NoProfile -File tools\grid3.ps1 status
+pwsh -NoProfile -File tools\grid3.ps1 open -User <profile>
+pwsh -NoProfile -File tools\grid3.ps1 import -GridSet grids\Muse.gridset
+pwsh -NoProfile -File tools\grid3.ps1 picture -Out <file.png>
+pwsh -NoProfile -File tools\grid3.ps1 close
+```
+
+- The screen must be unlocked. Before `close`, check that no other session uses Grid 3.
+- `picture` takes the Grid 3 window only. A picture can show private chats: keep it out of the repo.
+- Untested in Grid 3 (2026-12-30): `picture` and `close` ran only on a test window, and `open` has not run as a
+  whole. Its press on Open was seen to work at that point of the window.
+
 ## Loop
 
 1. Look first. Ask for screen access to Grid 3 if the project's rules say so, then take a computer use screenshot

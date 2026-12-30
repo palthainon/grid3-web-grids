@@ -183,8 +183,9 @@ whole sets from the stock WhatsApp and YouTube sets instead; see [templates.md](
   `grid3-press` skill (`.claude/skills/grid3-press/SKILL.md`).
 - **Grid 3's own log** is `C:\Users\Public\Documents\Sensory Software\Diagnostic Logs\Grid 3.log`. Read it first
   when a cell does nothing. It logs each Run command (`Launching`, `started`, `Error launching`).
-- So an agent cannot open a user on Grid 3's Users screen. Do not restart Grid 3: it stops there until a
-  person presses Open.
+- **On a test machine an agent can open Grid 3 and a profile** (seen 2026-12-30: `grid3-click` pressed Open on the
+  Users screen). `tools/grid3.ps1` has `status`, `open`, `import`, `picture` and `close`. Grid 3 ignores an import on
+  the Users screen, so run `open` first. On the user's own device, never start, close or restart Grid 3.
 - `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` set in the launching shell did not reach Grid 3's browser. Windows
   starts uiAccess programs through a service, which uses the saved user environment.
 - Grid 3 3.0.93 has a hidden `BrowserDevTools` setting (`appSettings` in its `.config` file, read from
