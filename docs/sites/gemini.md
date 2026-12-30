@@ -23,15 +23,14 @@ What `sites/gemini/page.js` relies on. Verified on the live signed-in page in Vo
 ## Prompts that wait for an answer (2026-12-30)
 
 - No real Gemini prompt (such as sending an email) has been seen, so there is no selector for one. `promptBox()` finds
-  it by its buttons: one that goes ahead (Send, Confirm, Allow ...) and one that declines (Cancel, Don't send ...),
-  together in the newest message or below it. Dialogs were already listed whole.
+  it by its buttons: one that declines (Cancel, Don't send, Not now ...) and any other beside it, together in the newest message or below it. Dialogs were already listed whole.
 - Read options, Previous and Next option and Select reach every control in it: buttons (Reply and Edit included, which
   are skipped as toolbar buttons elsewhere), radios, checkboxes and dropdowns. The answer buttons come first, then the
   other controls, then the message's usual options.
 - Select turns a radio on and says so, moves a plain dropdown to its next entry, and opens a drawn one.
-- Known limit: a prompt whose buttons use other words, or another language, is not found. Below the message it is then
+- Known limit: a prompt whose declining button uses other words, or another language, is not found. Below the message it is then
   reached only with More's Next item.
-- Tested on the mock page only (`node tests\test-site-scripts.mjs gemini-prompts`). Untested on a real prompt and in Grid 3.
+- Tested on the mock page only (`node tests\test-site-scripts.mjs prompts` runs the 16 named prompts, `gemini-prompts` presses the controls). Untested on a real prompt and in Grid 3.
 
 ## Tested on 2026-12-23
 

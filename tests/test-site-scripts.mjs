@@ -1,13 +1,14 @@
 // Tests each site's page.js the way Grid 3 runs it: injected before the page loads (as
 // AddScriptToExecuteOnDocumentCreated does), then called as GridCommands.<commandid with / as .>().
 // Muse runs against tests\muse-chat-mock.html served as muse.ai. YouTube Test runs against live youtube.com.
-// Setup once: cd tests; npm install. Run: node tests\test-site-scripts.mjs [muse|gemini|gemini-prompts|youtube]
+// Setup once: cd tests; npm install. Run: node tests\test-site-scripts.mjs [muse|gemini|gemini-prompts|prompts|youtube]
 import { chromium } from 'playwright-core';
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { PROMPTS, AGENT_SITES } from './permission-prompts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sites = resolve(here, '..', 'sites');
@@ -422,6 +423,34 @@ try {
     await runBuilt(page, ids['Load']);
     check('Read msg works again after a page load', (await runBuilt(page, ids['Home/Read_Selected_Message'])).startsWith('Muse: answer 12'));
     await context.close();
+  }
+
+  // Every named permission prompt on every agent site (tests/permission-prompts.mjs).
+  if (!only || only === 'prompts') {
+    console.log('-- Permission prompts by name (mock pages)');
+    const agents = readdirSync(sites).filter((s) => /Template\s*=\s*'messaging'/.test(readFileSync(join(sites, s, 'site.psd1'), 'utf8')));
+    check('every agent site is tested against the named prompts', agents.length > 0 && agents.every((s) => AGENT_SITES[s]), agents.join(', '));
+    for (const [site, agent] of Object.entries(AGENT_SITES)) {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      await context.addInitScript(siteScript(site));
+      await context.route(`${new URL(agent.url).origin}/**`, (r) => r.fulfill({ contentType: 'text/html', body: readFileSync(join(here, agent.mock), 'utf8') }));
+      for (const prompt of PROMPTS) {
+        for (const place of agent.places) {
+          const page = await context.newPage();
+          await page.goto(agent.url);
+          await agent.show(page, prompt, place);
+          const want = [...prompt.go, prompt.no, ...(prompt.extra?.names || [])];
+          const said = [];
+          for (let i = 0; i < want.length; i++) {
+            await grid3(page, `${agent.script}/Options/Down_Headphones`);
+            said.push(await page.evaluate(() => [...document.querySelectorAll('#grid3-headphone button')].pop()?._grid_getHotSpotAuditoryFeedbackText()));
+          }
+          check(`${agent.script} prompt "${prompt.name}" (${place}): Next option reaches every choice, answers first`, JSON.stringify(said) === JSON.stringify(want), JSON.stringify(said));
+          await page.close();
+        }
+      }
+      await context.close();
+    }
   }
 
   // Prompts that wait for an answer (2026-12-30), each control in each place. No real Gemini prompt seen yet.

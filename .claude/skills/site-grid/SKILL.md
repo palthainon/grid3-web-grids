@@ -22,6 +22,9 @@ Background: `docs/templates.md` (how the builder works), `docs/grid3-internals.m
    The `built` section runs the built set's own commandids the way Grid 3 sends them. It is the closest
    test to Grid 3 that runs here.
 4. Check on the live site (see below). Mock tests alone have missed real-page behaviour twice.
+   For an agent site (Muse, Gemini), also follow sections 7 and 8 of `.claude/skills/agent-site-grid/SKILL.md`: test
+   every permission prompt by name (`node tests\test-site-scripts.mjs prompts`), and check whether the change
+   applies to the other agent grids. Update them in the same task, or say in the PR why not.
 5. Update `docs/sites/<site>.md` with what you saw and the date. Update the ticket and write a retro.
 6. PR into `dev` and merge. To publish, PR `dev` into `main`, squash-merge it, then merge `main` back into `dev` (AGENTS.md). Then the operator imports `grids\<Output>`
    and presses the cells.
@@ -45,8 +48,8 @@ Background: `docs/templates.md` (how the builder works), `docs/grid3-internals.m
   exists, and takes the plain name when none does (seen 2026-11-12). Check the window title for the open set.
 - Sites keep UI state between visits (Muse's "Keep chat panel visible"). Check both states of any such
   setting on the live page, and put it back as you found it.
-- Keep a never-press list per site in `docs/sites/<site>.md` (Muse: Log out, goal Mark checkboxes, Send,
-  options) and make the item finders skip those elements.
+- Keep a list per site in `docs/sites/<site>.md` of what an agent never presses while testing (Muse: Log out, goal
+  Mark checkboxes, Send, options). The user's cells still reach all of them: never hide a control (operator, 2026-12-17).
 - Cells carry short calls; the page script loads from each grid's on-open loader and `localStorage`. Do
   not put page code in a cell's commandid.
 - Put the most used cells in scan group 1 (`ScanBlocks`); a switch user scans group by group, then left to right.
