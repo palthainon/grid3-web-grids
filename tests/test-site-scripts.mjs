@@ -159,6 +159,40 @@ try {
     check('a new approval card chimes and shows the banner', (await page.locator('#grid3-banner').textContent()) === 'Muse needs your approval');
     await grid3(page, 'Muse/Options/Option_2');
     await decisions();
+    // Reply all (operator, 2026-12-30): reachable as a main button, or as a button, radio or dropdown in the email
+    // preview. Send stays choice 1, links in the email's text stay out. Where Muse draws it is not seen yet.
+    const replyAll = async (name, preview, want, primary = 'Send') => {
+      await page.evaluate((o) => window.addApproval(o), { primary, deny: ["Don't send"], preview: `<a href="#x">a link</a>${preview}` });
+      const said = [];
+      for (let i = 0; i < want.length; i++) said.push(await say('Muse/Options/Down_Headphones'));
+      check(`Reply all as ${name}: Down reaches every choice, Send first, no link`, JSON.stringify(said) === JSON.stringify(want), JSON.stringify(said));
+    };
+    const noCard = () => page.evaluate(() => document.querySelectorAll('[data-testid="hatch-inline-approval-card"], [role="listbox"]').forEach((e) => e.remove()));
+    await replyAll('a main button', '', ['Reply all', "Don't send"], 'Reply all');
+    await say('Muse/Options/Up_Headphones');
+    check('Select presses the main Reply all button', (await grid3(page, 'Muse/Home/Select')) === 'Reply all' && JSON.stringify(await decisions()) === '["Reply all"]');
+    await replyAll('a preview button', `<button onclick="window.decisions.push('preview')">Reply all</button><button>View and edit message</button>`, ['Send', "Don't send", 'Reply all', 'View and edit message']);
+    await say('Muse/Options/Up_Headphones');
+    check('Select presses the preview Reply all button and sends nothing', (await grid3(page, 'Muse/Home/Select')) === 'Reply all' && JSON.stringify(await decisions()) === '["preview"]');
+    await noCard();
+    await replyAll('a radio', '<label><input type="radio" name="to" checked>Reply</label><label><input type="radio" name="to">Reply all</label>', ['Send', "Don't send", 'Reply, on', 'Reply all, off']);
+    check('Select turns the Reply all radio on and says so', (await grid3(page, 'Muse/Home/Select')) === 'Reply all, on' && await page.evaluate(() => document.querySelectorAll('[name="to"]')[1].checked));
+    await noCard();
+    await replyAll('a plain dropdown', '<select aria-label="Recipients" onchange="window.decisions.push(this.value)"><option>Reply</option><option>Reply all</option></select>', ['Send', "Don't send", 'Recipients, Reply, dropdown']);
+    check('Select moves the dropdown to Reply all and Muse hears the change', (await grid3(page, 'Muse/Home/Select')) === 'Recipients, Reply all, dropdown' && JSON.stringify(await decisions()) === '["Reply all"]');
+    await noCard();
+    await replyAll('a drawn dropdown', '<div id="combo" role="combobox" tabindex="0" aria-label="Recipients" aria-expanded="false">Reply</div>', ['Send', "Don't send", 'Recipients, Reply, dropdown']);
+    await page.evaluate(() => { const c = document.getElementById('combo'); c.onclick = () => {
+      c.setAttribute('aria-expanded', 'true');
+      const box = document.createElement('div'); box.setAttribute('role', 'listbox');
+      for (const t of ['Reply', 'Reply all']) { const o = document.createElement('div'); o.setAttribute('role', 'option'); o.textContent = t;
+        o.onclick = () => { c.textContent = t; c.setAttribute('aria-expanded', 'false'); box.remove(); }; box.append(o); }
+      document.body.append(box); }; });
+    check('Select opens the drawn dropdown', (await grid3(page, 'Muse/Home/Select')) === 'More choices. Press Down.');
+    await say('Muse/Options/Up_Headphones');
+    check('its entries can be picked, Reply all included', (await grid3(page, 'Muse/Home/Select')) === 'Reply all' && await page.locator('#combo').textContent() === 'Reply all');
+    await noCard();
+    await decisions();
     // Message options: Up from nothing outlines the last option; Select presses it.
     check('Up outlines the last message option', (await say('Muse/Options/Up_Headphones')) === 'Start over');
     await say('Muse/Options/Up_Headphones');

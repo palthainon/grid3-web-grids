@@ -353,31 +353,68 @@
   // Muse's avatar is labelled "Muse, needs approval" while a request waits that may not be on screen.
   const approvalWaiting = () => !!document.querySelector('[aria-label$=", needs approval"]');
   const textOf = (el) => clean(el.innerText || label(el));
-  const NOT_A_CHOICE = /^(review|view and edit message|edit|view|show more|show less|copy)$/i;
+  // Buttons that change or show the request; they come after the ones that answer it.
+  const NOT_AN_ANSWER = /^(review|view and edit message|edit|view|show more|show less|copy)$/i;
+  // Everything on the card that can be pressed, wherever it sits, such as a Reply all button, radio or dropdown
+  // inside the email preview (2026-12-30). Links stay out: they belong to the email's own text (2026-11-12).
+  const CARD_CONTROL = CONTROL.replace('a[href], ', '') + ', [role="combobox"]';
+  const isDropdown = (el) => el.matches('select, [role="combobox"], [aria-haspopup="listbox"], [aria-haspopup="menu"]');
 
-  // Only real buttons count. The card's header holds a details toggle (a div with role button, "This task
-  // comes from the side chat ... Hide details"), and the preview holds the email (seen 2026-11-12).
-  function choices(card) {
-    const skip = [...card.querySelectorAll('[data-testid="hatch-approval-request-preview"], [data-testid="approval-panel-header"]')];
-    const list = [];
-    for (const b of all('button', card)) {
-      if (skip.some((s) => s.contains(b)) || !textOf(b) || NOT_A_CHOICE.test(textOf(b))) continue;
-      if (label(b) === 'More allow options') {
-        const menu = b.getAttribute('aria-expanded') === 'true' && openMenu();
-        if (menu) list.push(...all('[role="menuitem"], [role="menuitemradio"]', menu).map((e) => ({ el: e, name: textOf(e) })));
-        else list.push({ el: b, name: 'More choices', more: true });
-        continue;
-      }
-      list.push({ el: b, name: textOf(b) });
+  function cardControlName(el) {
+    if (el.matches('select')) {
+      const name = clean(el.getAttribute('aria-label') || el.labels?.[0]?.childNodes[0]?.textContent || '');
+      return [name, clean(el.selectedOptions[0]?.text || ''), 'dropdown'].filter(Boolean).join(', ');
     }
-    return list;
+    if (!isDropdown(el)) return isToggle(el) || el.matches('[aria-pressed]') ? controlName(el) : textOf(el);
+    const name = clean(el.getAttribute('aria-label') || ''), value = clean(el.innerText || el.value || '');
+    return [name, value !== name && value, 'dropdown'].filter(Boolean).join(', ');
+  }
+
+  // The buttons that answer the request come first, so Option 1 stays Send. The card's other controls follow. The
+  // header holds a details toggle ("This task comes from the side chat ... Hide details"), which is no choice.
+  // An open dropdown's entries take its place in the list.
+  function choices(card) {
+    const header = card.querySelector('[data-testid="approval-panel-header"]');
+    const preview = card.querySelector('[data-testid="hatch-approval-request-preview"]');
+    const answers = [], others = [];
+    for (const el of all(CARD_CONTROL, card)) {
+      if (header?.contains(el) || el.getAttribute('aria-hidden') === 'true') continue;
+      const more = label(el) === 'More allow options';
+      const name = more ? 'More choices' : cardControlName(el);
+      if (!name) continue;
+      const answer = el.matches('button') && !preview?.contains(el) && !isToggle(el) && (more || !isDropdown(el)) && !NOT_AN_ANSWER.test(textOf(el));
+      const list = answer ? answers : others;
+      const popup = (more || isDropdown(el)) && el.getAttribute('aria-expanded') === 'true' && all('[role="menu"], [role="listbox"]').pop();
+      if (popup) list.push(...all('[role^="menuitem"], [role="option"]', popup).map((e) => ({ el: e, name: controlName(e) })));
+      else list.push({ el, name, more });
+    }
+    const list = [...answers, ...others];
+    // A control inside another that says the same, such as a radio in its own label, is listed once.
+    return list.filter((c) => !list.some((o) => o !== c && o.el.contains(c.el) && o.name === c.name));
+  }
+
+  // Presses a choice and gives the words to say. A plain select moves to its next entry; other dropdowns open.
+  function pressChoice({ el, name, more }, next) {
+    if (el.matches('select')) {
+      const usable = [...el.options].filter((o) => !o.disabled);
+      const to = usable[(usable.indexOf(el.selectedOptions[0]) + 1) % usable.length];
+      if (!to) return name;
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, to.value);
+      for (const type of ['input', 'change']) el.dispatchEvent(new Event(type, { bubbles: true }));
+      return cardControlName(el);
+    }
+    const opens = more || isDropdown(el);
+    if (opens) el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    el.click();
+    if (opens) return `More choices. Press ${next}.`;
+    return isToggle(el) && el.isConnected ? controlName(el) : name;
   }
 
   // The request (an email's recipient, subject and text), without the card's button labels.
   function requestText(card) {
     const parts = [];
     const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
-    for (let n; (n = walk.nextNode());) if (!n.parentElement.closest('button, [role="button"]') && clean(n.textContent)) parts.push(clean(n.textContent));
+    for (let n; (n = walk.nextNode());) if (!n.parentElement.closest(CARD_CONTROL) && clean(n.textContent)) parts.push(clean(n.textContent));
     return parts.join(' ').slice(0, 1500) || 'No request text';
   }
 
@@ -398,9 +435,7 @@
   function chooseApproval(card, n) {
     const choice = choices(card)[n - 1];
     if (!choice) return `No choice ${n}`;
-    if (choice.more) { choice.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); choice.el.click(); return 'More choices. Press Read options.'; }
-    choice.el.click();
-    return choice.name;
+    return pressChoice(choice, 'Read options');
   }
 
   // Options: clickable items in the newest Muse message (or just after it), other than the message toolbar.
@@ -515,8 +550,8 @@
     const choice = optionList().find((c) => c.el.classList.contains(OPTION_MARK));
     if (!choice) return chatRows().some((r) => r.classList.contains(CHAT_MARK)) ? selectChat() : 'Nothing selected. Press Up or Down.';
     choice.el.classList.remove(OPTION_MARK);
-    if (choice.more) { choice.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); choice.el.click(); return 'More choices. Press Down.'; }
     if (isSignIn(choice.el)) return pressSignIn(choice.el);
+    if (approvalCard()) return pressChoice(choice, 'Down');
     choice.el.click();
     return choice.name;
   }

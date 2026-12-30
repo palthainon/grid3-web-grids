@@ -33,6 +33,10 @@ work:
 
 ## Status
 
+- 2026-12-30: Muse: Read options, Previous and Next option and Select reach every control on an approval card,
+  Reply all in the email preview, radios and dropdowns included. Tested on the mock page. Pending: gridset rebuild, a
+  real Reply all request, and a check in Grid 3.
+
 - 2026-12-17: Muse: the block list is gone (operator). Every approval button, More item and Settings control is a
   choice, "Always allow ..." included (PR 88 to 91). Never hide a choice that other users of a site have. Imported
   in Grid 3; the operator reported that it works.
