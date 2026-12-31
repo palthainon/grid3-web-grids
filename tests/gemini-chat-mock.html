@@ -63,6 +63,22 @@
 </main>
 <script>
   window.events = [];
+  // Gemini's email draft card, as read on the signed-in page 2026-12-30 (made-up addresses). It goes in the newest
+  // message, before its toolbar. Presses go to window.pressed.
+  window.addDraft = () => {
+    window.pressed = [];
+    const card = document.createElement('action-card');
+    card.innerHTML = `<gmail-v2><div><button aria-label="Undo" disabled>u</button><button aria-label="Redo" disabled>r</button>
+      <button aria-label="Attach files" aria-haspopup="true">a</button></div>
+      <div role="grid" aria-label="Enter email recipients"><span role="gridcell">pat@example.com</span><button role="button" aria-label="remove pat@example.com">x</button>
+      <input type="text" aria-label="To recipients"></div><button>Cc</button><button>Bcc</button>
+      <input type="text" aria-label="Email subject" placeholder="Subject" value="Lunch"><textarea aria-label="Email message" placeholder="Message">See you at noon.</textarea>
+      <button aria-label="Help me write">Help me write</button>
+      <gem-button><button aria-label="Copy">Copy</button></gem-button><gem-button><button>Send via Gmail</button></gem-button>
+      <gem-button><button aria-label="More send options" aria-haspopup="true" aria-expanded="false">v</button></gem-button></gmail-v2>`;
+    card.querySelectorAll('button').forEach((b) => { b.onclick = () => window.pressed.push(b.getAttribute('aria-label') || b.textContent); });
+    document.querySelector('#m2 button[aria-label="Reply to message"]').before(card);
+  };
   const sidebar = document.getElementById('sidebar');
   document.getElementById('menuBtn').onclick = () => { sidebar.classList.remove('closed'); window.events.push('open-sidebar'); };
   document.getElementById('closeSide').onclick = () => { sidebar.classList.add('closed'); window.events.push('close-sidebar'); };

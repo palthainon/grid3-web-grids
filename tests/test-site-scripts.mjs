@@ -512,6 +512,21 @@ try {
     let page = await open('message', card);
     check('Gemini prompt: the message options still follow it', (await grid3(page, 'Gemini/Options/Read')).includes('Google Weather') && (await grid3(page, 'Gemini/Options/Read')).includes('complete timecards'));
     await page.close();
+    // The real email draft card (Gemini, 2026-12-30): no declining button, so it is found by its action-card.
+    page = await open('below', '');
+    await page.evaluate(() => window.addDraft());
+    const draft = await grid3(page, 'Gemini/Options/Read');
+    check('Gemini email draft: Send first, then the text boxes, then every other control that works', draft.startsWith('1, Send via Gmail. 2, More send options. 3, To recipients, empty, text box. 4, Email subject, Lunch, text box. '
+      + '5, Email message, See you at noon., text box. 6, Attach files. 7, remove pat@example.com. 8, Cc. 9, Bcc. 10, Help me write. 11, Copy. 12, Google Weather.') && !/Undo|Redo/.test(draft), draft);
+    await down(page, 4);
+    const onField = await grid3(page, 'Gemini/Home/Select');
+    const active = () => page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+    check('Gemini email draft: Select puts the cursor in the subject and sends nothing', onField === 'Email subject, Lunch, text box. Press Type to change it.' && (await active()) === 'Email subject' && await page.evaluate(() => window.pressed.length) === 0, onField);
+    await grid3(page, 'Gemini/Home/Focus_Message_Input');
+    const kept = await active();
+    await grid3(page, 'Gemini/Home/Focus_Message_Input');
+    check('Gemini email draft: Type keeps the chosen text box once, then goes back to the chat box', kept === 'Email subject' && (await active()) === 'Enter a prompt for Gemini', `${kept}, ${await active()}`);
+    await page.close();
     page = await open('below', '<button>Reply all</button><button>Cancel</button>');
     check('Gemini prompt: Reply all is the answer when nothing else goes ahead', (await grid3(page, 'Gemini/Options/Read')).startsWith('1, Reply all. 2, Cancel.'));
     await page.close();

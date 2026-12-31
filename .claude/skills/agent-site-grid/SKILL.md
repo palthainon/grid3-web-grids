@@ -97,7 +97,7 @@ node tests\test-site-scripts.mjs prompts
 - **Never hide a choice** a non-disabled user has, such as "Always allow", Delete or payment (operator, 2026-12-17).
 - **New agent site:** add it to `AGENT_SITES` in that file. The test fails while a messaging site is missing.
 - **New kind of prompt:** add it to `PROMPTS` with a name, and to the table above, in the same PR as the fix.
-- **Mock is not live.** Only "Send an email" on Muse has been read on a real page (2026-11-12). When a real prompt is on screen, read it with `Read options`, then record its buttons and the date in `docs/sites/<site>.md` and in `seen`. Never press its answer buttons: a person does that.
+- **Mock is not live.** Only "Send an email" has been read on a real page: Muse (2026-11-12) and Gemini (2026-12-30), whose draft card has no declining button and has text boxes. When a real prompt is on screen, read it with `Read options`, then record its buttons and the date in `docs/sites/<site>.md` and in `seen`. Never press its answer buttons: a person does that.
 - **Report by name:** list each prompt with its result per site, as passed on the mock, seen live, seen in Grid 3 or untested.
 
 ## 8. Carry a Change to the Other Agent Grids
