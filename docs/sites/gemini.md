@@ -22,7 +22,13 @@ What `sites/gemini/page.js` relies on. Verified on the live signed-in page in Vo
 
 ## Prompts that wait for an answer (2026-12-30)
 
-- No real Gemini prompt (such as sending an email) has been seen, so there is no selector for one. `promptBox()` finds
+- **Email draft, read on the signed-in page 2026-12-30:** asked to send an email, Gemini shows an `action-card`
+  (`gmail-v2`) inside its newest message, not a dialog, with no button that declines: you leave it. Controls: Undo and
+  Redo (disabled until a change), Attach files, "remove <address>" per recipient, To recipients, Cc, Bcc, Email subject
+  (`input`), Email message (`textarea`), Help me write, and in `gem-button` Copy, Send via Gmail and More send options
+  (its menu held Open as draft). `draftCard()` lists Send via Gmail and More send options first, then the text boxes, then
+  the rest. Select on a text box puts the cursor in it, and the next Type press keeps it there.
+- No other real Gemini prompt has been seen. For those, `promptBox()` finds
   it by its buttons: one that declines (Cancel, Don't send, Not now ...) and any other beside it, together in the newest message or below it. Dialogs were already listed whole.
 - Read options, Previous and Next option and Select reach every control in it: buttons (Reply and Edit included, which
   are skipped as toolbar buttons elsewhere), radios, checkboxes and dropdowns. The answer buttons come first, then the

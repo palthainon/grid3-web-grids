@@ -10,7 +10,7 @@ const drawn = (name, value) => ({ html: `<div role="combobox" tabindex="0" aria-
 const checkbox = (name) => ({ html: `<label><input type="checkbox">${name}</label>`, names: [`${name}, off`] });
 
 export const PROMPTS = [
-  { name: 'Send an email', go: ['Send', 'Always allow for this recipient'], no: "Don't send", extra: button('View and edit message'), seen: 'Muse, 2026-11-12' },
+  { name: 'Send an email', go: ['Send', 'Always allow for this recipient'], no: "Don't send", extra: button('View and edit message'), seen: 'Muse, 2026-11-12; Gemini draws an email draft card instead, 2026-12-30 (gemini-prompts test)' },
   { name: 'Reply to an email', go: ['Send'], no: "Don't send", extra: button('Edit') },
   { name: 'Reply all', go: ['Send'], no: 'Cancel', extra: radios('Reply', 'Reply all') },
   { name: 'Reply all as the main button', go: ['Reply all'], no: 'Cancel' },
