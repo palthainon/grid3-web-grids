@@ -41,7 +41,8 @@ work:
 
 - 2026-12-30 (night): Gemini cells pressed in Grid 3 on a test machine: messages, options, Side menu, More, Back and the
   keyboard work. Gemini's real email draft card put Send 7th and its text boxes out of reach; page.js now lists Send first,
-  then the text boxes. Known: the "." cell adds a space, which breaks a typed email address.
+  then the text boxes. The "." cell adds a space, which breaks a typed email address,
+  so the 1 2 3 page of the Gemini and Muse keyboards has a new "Dot, no space" cell.
 
 - 2026-12-30 (last): Added 16 named permission prompts (tests/permission-prompts.mjs), run on every agent site. They
   showed Gemini missed 7 by their button words; it now finds a prompt by its declining button. The agent-site-grid and
