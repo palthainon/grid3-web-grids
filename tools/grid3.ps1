@@ -1,0 +1,89 @@
+# Runs Grid 3 on a test machine without computer use: status, open, import, picture, close.
+# Not for the user's own device. Presses go through tools\grid3-click.ps1 (installed once, as administrator).
+# Trap: Open on the Users screen opens the profile that is already selected. Take a picture next and read its name.
+# Exit 0 = done, 1 = stopped, with the reason. It never ends the process by force: Grid 3 may be saving or syncing.
+# Usage: pwsh -NoProfile -File tools\grid3.ps1 open
+#        pwsh -NoProfile -File tools\grid3.ps1 import -GridSet grids\Muse.gridset
+#        pwsh -NoProfile -File tools\grid3.ps1 picture -Out C:\temp\grid3.png
+param(
+    [Parameter(Mandatory, Position = 0)][ValidateSet('status', 'open', 'import', 'picture', 'close')][string]$Action,
+    [string]$GridSet,
+    [string]$Out = (Join-Path ([IO.Path]::GetTempPath()) 'grid3.png')
+)
+$ErrorActionPreference = 'Stop'
+$gridExe = 'C:\Program Files (x86)\Smartbox\Grid 3\Grid 3.exe'
+$usersTitle = 'Grid 3 - Users'
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class Grid3Window {
+    [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
+}
+'@
+[void][Grid3Window]::SetProcessDpiAwarenessContext([IntPtr]-4)   # physical pixels, as grid3-click uses
+
+function Stop-Here([string]$why) { Write-Output "STOPPED: $why"; exit 1 }
+function Get-Grid { Get-Process -Name 'Grid 3' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1 }
+function Wait-For([int]$seconds, [scriptblock]$test) {
+    $until = (Get-Date).AddSeconds($seconds)
+    do { if (& $test) { return $true }; Start-Sleep -Milliseconds 500 } while ((Get-Date) -lt $until)
+    $false
+}
+function Get-Rect($grid) {
+    $r = [Grid3Window+Rect]::new()
+    if (-not [Grid3Window]::GetWindowRect($grid.MainWindowHandle, [ref]$r)) { Stop-Here 'Windows gave no window position.' }
+    $r
+}
+function Invoke-Helper([string]$request) {
+    & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'grid3-click.ps1') -Request $request
+    if ($LASTEXITCODE) { Stop-Here "The '$request' request did not go through. If the line above says 'bad request', a person runs tools\install-grid3-click.ps1 again." }
+}
+$locked = [bool](Get-Process LogonUI -ErrorAction SilentlyContinue)
+$grid = Get-Grid
+
+switch ($Action) {
+    'status' {
+        Write-Output "locked: $locked"
+        Write-Output "window: $(if ($grid) { $grid.MainWindowTitle } else { 'not running' })"
+    }
+    'open' {
+        if ($locked) { Stop-Here 'The screen is locked. A person unlocks it.' }
+        if (-not $grid) {
+            # explorer.exe starts it as a double-click does, outside this shell.
+            explorer.exe $gridExe
+            if (-not (Wait-For 60 { (Get-Grid).MainWindowTitle })) { Stop-Here 'Grid 3 showed no window in 60 s.' }
+        }
+        $grid = Get-Grid
+        if ($grid.MainWindowTitle -ne $usersTitle) { Write-Output "Already past the Users screen: $($grid.MainWindowTitle)"; break }
+        Start-Sleep -Seconds 2
+        # Open sits 67 x 32 px (at 96 dpi) in from the bottom right corner of the Users window (seen 2026-12-30).
+        $r = Get-Rect $grid
+        $scale = [Grid3Window]::GetDpiForWindow($grid.MainWindowHandle) / 96
+        & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'grid3-click.ps1') -X ([int]($r.Right - 67 * $scale)) -Y ([int]($r.Bottom - 32 * $scale))
+        if ($LASTEXITCODE) { Stop-Here 'The press on Open did not go through.' }
+        if (-not (Wait-For 30 { $t = (Get-Grid).MainWindowTitle; $t -and $t -ne $usersTitle })) { Stop-Here 'Still on the Users screen after the press.' }
+        Write-Output "Open: $((Get-Grid).MainWindowTitle)"
+        Write-Output 'Grid Explorer shows the profile name at the top left: check it with tools\grid3.ps1 picture.'
+    }
+    'import' {
+        if (-not $GridSet) { Stop-Here 'Give -GridSet.' }
+        if (-not $grid -or $grid.MainWindowTitle -eq $usersTitle) { Stop-Here 'Open a profile first: tools\grid3.ps1 open' }
+        & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'import-gridset.ps1') -GridSet $GridSet -NoBuild
+        if ($LASTEXITCODE) { Stop-Here 'The import script failed.' }
+    }
+    'picture' {
+        if (-not $grid) { Stop-Here 'Grid 3 is not running.' }
+        Invoke-Helper 'picture'
+        Move-Item -LiteralPath (Join-Path $env:ProgramData 'grid3-web-grids\grid3-picture.png') -Destination $Out -Force
+        Write-Output "Picture: $Out"
+        Write-Output 'Add the "from" point above to a picture point to get -X -Y for grid3-click.ps1.'
+    }
+    'close' {
+        if (-not $grid) { Write-Output 'Grid 3 is not running.'; break }
+        Invoke-Helper 'close'
+        if (-not (Wait-For 30 { -not (Get-Process -Id $grid.Id -ErrorAction SilentlyContinue) })) { Stop-Here 'Grid 3 is still open after 30 s. Look for a question on its screen.' }
+        Write-Output 'Grid 3 is closed.'
+    }
+}

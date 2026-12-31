@@ -42,7 +42,7 @@ Background: `docs/templates.md` (how the builder works), `docs/grid3-internals.m
 - Grid 3 never runs a grid set's `code.js`. The builder puts `page.js` in each script commandid instead.
 - Computer use cannot press Grid 3 cells (uiAccess blocks input). Hover outlines are not presses. On a test
   machine with `grid3-click` installed, press cells with the `grid3-press` skill, but never web-page buttons.
-  Never restart Grid 3 (only a person can press Open on the Users screen).
+  There, `tools/grid3.ps1` also opens, imports and closes Grid 3. Never do that on the user's own device.
 - When a cell does nothing, read `C:\Users\Public\Documents\Sensory Software\Diagnostic Logs\Grid 3.log`.
 - `tools/import-gridset.ps1 -GridSet grids\<Output> -NoBuild` adds a new copy ("Muse (2)") when a set of that name
   exists, and takes the plain name when none does (seen 2026-11-12). Check the window title for the open set.

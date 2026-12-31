@@ -46,6 +46,8 @@ disabilities communicate, so be careful and test before you hand anything over.
   are not presses. On a test machine, use the `grid3-press` skill: a person installs `tools/grid3-click.ps1`
   once as administrator, then an agent presses cells itself. Test page scripts on the live site in a
   signed-in browser tab.
+- On a test machine an agent may open, import into and close Grid 3 with `tools/grid3.ps1`. Never on the user's
+  own device: Grid 3 is how the user communicates.
 - When a cell does nothing, read Grid 3's log first:
   `C:\Users\Public\Documents\Sensory Software\Diagnostic Logs\Grid 3.log`.
 - A program that a Run cell starts must live where Grid 3 can see it: `%ProgramData%` (`%ALLUSERSAPPDATA%`).

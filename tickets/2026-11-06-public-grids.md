@@ -29,9 +29,15 @@ work:
      note: "Grid 3's device volume cells change only the Windows default device. tools/device-volume.cs steps one named device and logs a status (PR 40, 41, 65). Headphone Test > Volume runs it from ProgramData. Seen in Grid 3 on a test machine: a press starts the exe. docs/headphone-test.md"}
   - {n: 9, name: grid3-click, state: done, date: 2026-11-12, owner: maintainer,
      note: "Agents can press Grid 3 cells on a test machine: tools/install-grid3-click.ps1 (admin, once), tools/grid3-click.ps1, grid3-press skill (PR 58, 61, 63). Refuses web-page points. Never for the user's own device"}
+  - {n: 10, name: grid3-run-script, state: done, date: 2026-12-30, owner: maintainer,
+     note: "tools/grid3.ps1 opens, imports into, pictures and closes Grid 3 on a test machine without computer use (PR 108). close and picture need the helper installed again"}
 ```
 
 ## Status
+
+- 2026-12-30 (night): Added tools/grid3.ps1. Seen in Grid 3 on a test machine: open (the Users screen included),
+  picture and close (exit code 0 in Grid 3's log). Untested: import through it. Agents may now start and close
+  Grid 3 on a test machine, never on the user's own device.
 
 - 2026-12-30 (last): Added 16 named permission prompts (tests/permission-prompts.mjs), run on every agent site. They
   showed Gemini missed 7 by their button words; it now finds a prompt by its declining button. The agent-site-grid and
