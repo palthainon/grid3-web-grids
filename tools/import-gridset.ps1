@@ -30,13 +30,13 @@ $global:LASTEXITCODE = 0
 if ($LASTEXITCODE -ne 0) { throw "Check failed, not importing: $GridSet" }
 
 if (-not (Test-Path -LiteralPath $gridExe)) { throw "Grid 3 not found at $gridExe" }
-# Never start Grid 3: it opens on its Users screen, where only a person can press Open, and a file sent then
-# is not imported (seen 2026-11-06 and 2026-11-08).
+# Grid 3 starts on its Users screen, and a file sent then is not imported (seen 2026-11-06 and 2026-11-08).
+# On a test machine, tools\grid3.ps1 open gets past it.
 if (-not @(Get-Process -Name 'Grid 3' -ErrorAction SilentlyContinue).Count) {
-    throw "Grid 3 is not running. Ask a person to open Grid 3 on the user's profile, then run this again."
+    throw "Grid 3 is not running. Open it on the user's profile (test machine: tools\grid3.ps1 open), then run this again."
 }
 Start-Process -FilePath $gridExe -ArgumentList ('"{0}"' -f $GridSet)
 
 Write-Output "Sent to Grid 3: $GridSet"
 Write-Output 'Grid 3 adds the set as a new copy ("Added <name> (2)"). If nothing happens, Grid 3 may be on its Users screen:'
-Write-Output 'a person opens the profile, then run this again, or imports through Grid Explorer.'
+Write-Output 'open the profile (test machine: tools\grid3.ps1 open), then run this again, or imports through Grid Explorer.'
