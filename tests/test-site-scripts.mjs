@@ -533,6 +533,10 @@ try {
     page = await open('below', '');
     const plain = await grid3(page, 'Gemini/Options/Read');
     check('Gemini with no prompt: options are the message options, no toolbar buttons', plain === '1, Google Weather. 2, Option A Set an 11:00 AM reminder to complete timecards.', plain);
+    await grid3(page, 'Gemini/Chats/Toggle');
+    const stops = [];
+    for (let i = 0; i < 9; i++) { await grid3(page, 'Gemini/Home/Next_Chat'); stops.push(await page.evaluate(() => document.querySelector('.grid3-chat')?.id)); }
+    check('Gemini chat list: a chat inside a list item is one stop, on its link', stops.filter((s) => s === 'chat1').length === 1 && stops.every(Boolean), stops.join(' '));
     await context.close();
   }
 

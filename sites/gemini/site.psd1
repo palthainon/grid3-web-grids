@@ -85,6 +85,7 @@
         @{ Grid = 'Keyboard'; X = 0; Y = 2; Commands = @(@{ ID = 'ComputerControl.Keyboard'; keystring = '{LEFTCONTROL}a{DELETE}' }) }
         @{ Grid = 'Keyboard - Punctuation'; X = 0; Y = 2; Commands = @(@{ ID = 'ComputerControl.Keyboard'; keystring = '{LEFTCONTROL}a{DELETE}' }) }
         @{ Grid = 'Keyboard'; X = 6; Y = 2; Span = @(1, 1) }
+        @{ Grid = 'Keyboard - Punctuation'; X = 6; Y = 2; Span = @(1, 1) }
         @{ Grid = 'Keyboard'; X = 4; Y = 5; Append = @(@{ ID = 'Settings.FastTypingDwell' }) }
     )
 
@@ -111,6 +112,11 @@
                         @{ ID = 'CommandExecution.Wait'; waittime = '00:00:01.0000000'; cancellable = '1' }, @{ ID = 'WebBrowser.NextElement' }) }
         @{ Grid = 'Keyboard'; X = 7; Y = 2; Caption = 'Fix'; Style = 'Navigation category style'
            Commands = @(@{ ID = 'Prediction.CorrectionTool' }) }
+        # A dot with no space after it, for email and web addresses ("gmail.com"). The "." key is Action.Punctuation,
+        # which adds a space. Its room comes from the third prediction, one cell wide here as on the Keyboard.
+        # Action.Letter also types it, but then Grid 3 shows "." in place of the caption (seen 2026-12-31).
+        @{ Grid = 'Keyboard - Punctuation'; X = 7; Y = 2; Caption = 'Dot, no space'; Style = 'style 22'
+           Commands = @(@{ ID = 'ComputerControl.Keyboard'; keystring = '.' }) }
         @{ Grid = 'Home'; X = 8; Y = 0; Caption = 'Read in headphones'; Style = 'style 2'; Image = '[GRID3X]ear.wmf'
            Commands = @(@{ ID = 'Speech.Stop' }, @{ ID = 'WebBrowser.ExecuteJavaScript'; commandid = 'Gemini/Home/Read_Selected_Message_Headphones' },
                         @{ ID = 'CommandExecution.Wait'; waittime = '00:00:01.0000000'; cancellable = '1' }, @{ ID = 'WebBrowser.NextElement' }) }
