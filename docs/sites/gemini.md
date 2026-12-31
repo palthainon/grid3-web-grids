@@ -28,6 +28,8 @@ What `sites/gemini/page.js` relies on. Verified on the live signed-in page in Vo
   (`input`), Email message (`textarea`), Help me write, and in `gem-button` Copy, Send via Gmail and More send options
   (its menu held Open as draft). `draftCard()` lists Send via Gmail and More send options first, then the text boxes, then
   the rest. Select on a text box puts the cursor in it, and the next Type press keeps it there.
+  Pressed in Grid 3 on 2026-12-30: the order, Previous option, and typing in the subject all worked. Select on Copy is
+  not confirmed (the draft was not on the clipboard). A draft card times out later ("Action timed out") and then has no controls.
 - No other real Gemini prompt has been seen. For those, `promptBox()` finds
   it by its buttons: one that declines (Cancel, Don't send, Not now ...) and any other beside it, together in the newest message or below it. Dialogs were already listed whole.
 - Read options, Previous and Next option and Select reach every control in it: buttons (Reply and Edit included, which
