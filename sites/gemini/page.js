@@ -287,7 +287,7 @@
     if (!root) return [];
     const seen = new Set();
     // Include links, sidebar "... More" button, Filter button, and conversation rows.
-    return all('a, button, [role="listitem"], [data-test-id="conversation"]', root)
+    const rows = all('a, button, [role="listitem"], [data-test-id="conversation"]', root)
       .filter((el) => {
         if (seen.has(el) || el.closest('#grid3-headphone')) return false;
         const t = firstLine(el);
@@ -305,6 +305,8 @@
         seen.add(el);
         return true;
       });
+    // A chat can be a list item around its link. Only the link opens the chat, so the item is not a second stop.
+    return rows.filter((el) => !rows.some((inner) => inner !== el && el.contains(inner) && firstLine(inner) === firstLine(el)));
   }
 
   const chatRows = () => sidebarNavLinks();
