@@ -56,3 +56,8 @@ disabilities communicate, so be careful and test before you hand anything over.
   For a named device, use `tools/device-volume.cs` (Headphone Test > Volume).
 - Websites cannot raise notifications in Grid 3. Use `templates/alert.js` while the site is open.
 - Sites keep UI state between visits (Muse's "Keep chat panel visible"). Model each state in the mock page.
+
+## Where instructions go
+
+Keep all agent instructions in `AGENTS.md`, to prevent duplicates. `CLAUDE.md` is only a pointer: it
+contains the one line `@AGENTS.md`. Do not add rules to `CLAUDE.md`.
