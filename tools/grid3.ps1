@@ -9,14 +9,12 @@ param(
     [Parameter(Mandatory, Position = 0)][ValidateSet('status', 'open', 'import', 'picture', 'close')][string]$Action,
     [string]$User,
     [string]$GridSet,
-    [string]$Out = (Join-Path ([IO.Path]::GetTempPath()) 'grid3.png'),
-    [string]$ProcessName = 'Grid 3'   # another name only to test 'picture' and 'close' on a test window
+    [string]$Out = (Join-Path ([IO.Path]::GetTempPath()) 'grid3.png')
 )
 $ErrorActionPreference = 'Stop'
 $gridExe = 'C:\Program Files (x86)\Smartbox\Grid 3\Grid 3.exe'
 $log = 'C:\Users\Public\Documents\Sensory Software\Diagnostic Logs\Grid 3.log'
 $usersTitle = 'Grid 3 - Users'
-Add-Type -AssemblyName System.Drawing
 Add-Type @'
 using System; using System.Runtime.InteropServices;
 public static class Grid3Window {
@@ -24,14 +22,12 @@ public static class Grid3Window {
     [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
     [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
-    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
-    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr hdc, uint flags);
 }
 '@
 [void][Grid3Window]::SetProcessDpiAwarenessContext([IntPtr]-4)   # physical pixels, as grid3-click uses
 
 function Stop-Here([string]$why) { Write-Output "STOPPED: $why"; exit 1 }
-function Get-Grid { Get-Process -Name $ProcessName -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1 }
+function Get-Grid { Get-Process -Name 'Grid 3' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1 }
 function Wait-For([int]$seconds, [scriptblock]$test) {
     $until = (Get-Date).AddSeconds($seconds)
     do { if (& $test) { return $true }; Start-Sleep -Milliseconds 500 } while ((Get-Date) -lt $until)
@@ -41,6 +37,10 @@ function Get-Rect($grid) {
     $r = [Grid3Window+Rect]::new()
     if (-not [Grid3Window]::GetWindowRect($grid.MainWindowHandle, [ref]$r)) { Stop-Here 'Windows gave no window position.' }
     $r
+}
+function Invoke-Helper([string]$request) {
+    & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'grid3-click.ps1') -Request $request
+    if ($LASTEXITCODE) { Stop-Here "The '$request' request did not go through. If the line above says 'bad request', a person runs tools\install-grid3-click.ps1 again." }
 }
 $locked = [bool](Get-Process LogonUI -ErrorAction SilentlyContinue)
 $grid = Get-Grid
@@ -85,26 +85,16 @@ switch ($Action) {
         if ($LASTEXITCODE) { Stop-Here 'The import script failed.' }
     }
     'picture' {
-        if (-not $grid) { Stop-Here "$ProcessName is not running." }
-        if ([Grid3Window]::IsIconic($grid.MainWindowHandle)) { Stop-Here 'The window is minimised.' }
-        $r = Get-Rect $grid
-        $bmp = [Drawing.Bitmap]::new($r.Right - $r.Left, $r.Bottom - $r.Top)
-        $g = [Drawing.Graphics]::FromImage($bmp)
-        $hdc = $g.GetHdc()
-        # PrintWindow draws this window only, so no other window gets into the picture. 2 = PW_RENDERFULLCONTENT.
-        $drawn = [Grid3Window]::PrintWindow($grid.MainWindowHandle, $hdc, 2)
-        $g.ReleaseHdc($hdc); $g.Dispose()
-        $colors = [Collections.Generic.HashSet[int]]::new()
-        for ($x = 20; $x -lt $bmp.Width - 20; $x += 23) { for ($y = 20; $y -lt $bmp.Height - 20; $y += 23) { [void]$colors.Add($bmp.GetPixel($x, $y).ToArgb()) } }
-        if (-not $drawn -or $colors.Count -lt 2) { $bmp.Dispose(); Stop-Here 'Windows drew an empty picture.' }
-        $bmp.Save($Out); $bmp.Dispose()
+        if (-not $grid) { Stop-Here 'Grid 3 is not running.' }
+        Invoke-Helper 'picture'
+        Move-Item -LiteralPath (Join-Path $env:ProgramData 'grid3-web-grids\grid3-picture.png') -Destination $Out -Force
         Write-Output "Picture: $Out"
-        Write-Output "Pixel 0,0 is screen point $($r.Left),$($r.Top). Add it to a picture point to get -X -Y for grid3-click.ps1."
+        Write-Output 'Add the "from" point above to a picture point to get -X -Y for grid3-click.ps1.'
     }
     'close' {
-        if (-not $grid) { Write-Output "$ProcessName is not running."; break }
-        [void]$grid.CloseMainWindow()
-        if (-not (Wait-For 30 { -not (Get-Process -Id $grid.Id -ErrorAction SilentlyContinue) })) { Stop-Here "$ProcessName is still open after 30 s. Look for a question on its screen." }
-        Write-Output "$ProcessName is closed."
+        if (-not $grid) { Write-Output 'Grid 3 is not running.'; break }
+        Invoke-Helper 'close'
+        if (-not (Wait-For 30 { -not (Get-Process -Id $grid.Id -ErrorAction SilentlyContinue) })) { Stop-Here 'Grid 3 is still open after 30 s. Look for a question on its screen.' }
+        Write-Output 'Grid 3 is closed.'
     }
 }

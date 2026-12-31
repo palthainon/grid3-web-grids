@@ -1,6 +1,7 @@
 # Run once, as administrator, by a person: lets an agent press Grid 3 cells on a test machine.
 # Builds tools\grid3-click.cs into %ProgramFiles%\grid3-web-grids (only admins can change it) and registers the
-# scheduled task "grid3-web-grids click", which runs it elevated. The exe clicks only at a point over Grid 3.
+# scheduled task "grid3-web-grids click", which runs it elevated. The exe clicks only at a point over Grid 3. It can
+# also close Grid 3 and save a picture of the Grid 3 window, which can show private chats.
 # Run it again after a pull that changes grid3-click.cs.
 # Remove: Unregister-ScheduledTask "grid3-web-grids click" -Confirm:$false; Remove-Item "$env:ProgramFiles\grid3-web-grids" -Recurse
 # Not for Philip's own device: it lets any program of this user press Grid 3 cells.

@@ -36,8 +36,10 @@ pwsh -NoProfile -File tools\grid3.ps1 close
 
 - The screen must be unlocked. Before `close`, check that no other session uses Grid 3.
 - `picture` takes the Grid 3 window only. A picture can show private chats: keep it out of the repo.
-- Untested in Grid 3 (2026-12-30): `picture` and `close` ran only on a test window, and `open` has not run as a
-  whole. Its press on Open was seen to work at that point of the window.
+- `close` and `picture` go through the elevated helper. Windows refuses a close request from a normal program
+  (error 5, seen 2026-12-30). If they answer "bad request", a person runs `tools\install-grid3-click.ps1` again.
+- Untested in Grid 3 (2026-12-30): `picture` and `close` through the helper, and `open` as a whole. The press on
+  Open was seen to work at that point of the window.
 
 ## Loop
 
