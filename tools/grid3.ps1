@@ -1,19 +1,17 @@
 # Runs Grid 3 on a test machine without computer use: status, open, import, picture, close.
 # Not for the user's own device. Presses go through tools\grid3-click.ps1 (installed once, as administrator).
-# Trap: Open on the Users screen opens the profile that is already selected. -User checks it in Grid 3's log.
+# Trap: Open on the Users screen opens the profile that is already selected. Take a picture next and read its name.
 # Exit 0 = done, 1 = stopped, with the reason. It never ends the process by force: Grid 3 may be saving or syncing.
-# Usage: pwsh -NoProfile -File tools\grid3.ps1 open -User <profile>
+# Usage: pwsh -NoProfile -File tools\grid3.ps1 open
 #        pwsh -NoProfile -File tools\grid3.ps1 import -GridSet grids\Muse.gridset
 #        pwsh -NoProfile -File tools\grid3.ps1 picture -Out C:\temp\grid3.png
 param(
     [Parameter(Mandatory, Position = 0)][ValidateSet('status', 'open', 'import', 'picture', 'close')][string]$Action,
-    [string]$User,
     [string]$GridSet,
     [string]$Out = (Join-Path ([IO.Path]::GetTempPath()) 'grid3.png')
 )
 $ErrorActionPreference = 'Stop'
 $gridExe = 'C:\Program Files (x86)\Smartbox\Grid 3\Grid 3.exe'
-$log = 'C:\Users\Public\Documents\Sensory Software\Diagnostic Logs\Grid 3.log'
 $usersTitle = 'Grid 3 - Users'
 Add-Type @'
 using System; using System.Runtime.InteropServices;
@@ -63,20 +61,11 @@ switch ($Action) {
         # Open sits 67 x 32 px (at 96 dpi) in from the bottom right corner of the Users window (seen 2026-12-30).
         $r = Get-Rect $grid
         $scale = [Grid3Window]::GetDpiForWindow($grid.MainWindowHandle) / 96
-        $before = (Get-Item -LiteralPath $log).Length
         & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'grid3-click.ps1') -X ([int]($r.Right - 67 * $scale)) -Y ([int]($r.Bottom - 32 * $scale))
         if ($LASTEXITCODE) { Stop-Here 'The press on Open did not go through.' }
         if (-not (Wait-For 30 { $t = (Get-Grid).MainWindowTitle; $t -and $t -ne $usersTitle })) { Stop-Here 'Still on the Users screen after the press.' }
         Write-Output "Open: $((Get-Grid).MainWindowTitle)"
-        if ($User) {
-            $seen = Wait-For 30 {
-                $s = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite'); [void]$s.Seek($before, 'Begin')
-                $reader = [IO.StreamReader]::new($s); $new = $reader.ReadToEnd(); $reader.Dispose()
-                $new -match ('\\Users\\' + [regex]::Escape($User) + '\\')
-            }
-            if (-not $seen) { Stop-Here "Grid 3's log does not name the profile '$User'. Check which profile is open before you import." }
-            Write-Output "Profile: $User"
-        }
+        Write-Output 'Grid Explorer shows the profile name at the top left: check it with tools\grid3.ps1 picture.'
     }
     'import' {
         if (-not $GridSet) { Stop-Here 'Give -GridSet.' }

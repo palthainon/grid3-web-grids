@@ -28,7 +28,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File tools\install-grid3-click.ps1
 
 ```powershell
 pwsh -NoProfile -File tools\grid3.ps1 status
-pwsh -NoProfile -File tools\grid3.ps1 open -User <profile>
+pwsh -NoProfile -File tools\grid3.ps1 open
 pwsh -NoProfile -File tools\grid3.ps1 import -GridSet grids\Muse.gridset
 pwsh -NoProfile -File tools\grid3.ps1 picture -Out <file.png>
 pwsh -NoProfile -File tools\grid3.ps1 close
@@ -38,8 +38,10 @@ pwsh -NoProfile -File tools\grid3.ps1 close
 - `picture` takes the Grid 3 window only. A picture can show private chats: keep it out of the repo.
 - `close` and `picture` go through the elevated helper. Windows refuses a close request from a normal program
   (error 5, seen 2026-12-30). If they answer "bad request", a person runs `tools\install-grid3-click.ps1` again.
-- Untested in Grid 3 (2026-12-30): `picture` and `close` through the helper, and `open` as a whole. The press on
-  Open was seen to work at that point of the window.
+- `open` opens the profile that is already selected on the Users screen. Then take a `picture`: Grid Explorer
+  shows the profile name at the top left. Grid 3's log does not name it.
+- Seen in Grid 3 on 2026-12-30: `open`, `picture`, `close`. Untested: `import` through `grid3.ps1` (it calls
+  `import-gridset.ps1`, which was seen to work).
 
 ## Loop
 
