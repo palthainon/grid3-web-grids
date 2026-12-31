@@ -119,8 +119,9 @@
            Commands = @(@{ ID = 'Prediction.CorrectionTool' }) }
         # A dot with no space after it, for email and web addresses ("gmail.com"). The "." key is Action.Punctuation,
         # which adds a space. Its room comes from the third prediction, one cell wide here as on the Keyboard.
+        # Action.Letter also types it, but then Grid 3 shows "." in place of the caption (seen 2026-12-31).
         @{ Grid = 'Keyboard - Punctuation'; X = 7; Y = 2; Caption = 'Dot, no space'; Style = 'style 22'
-           Commands = @(@{ ID = 'Action.Letter'; letter = '.' }) }
+           Commands = @(@{ ID = 'ComputerControl.Keyboard'; keystring = '.' }) }
         # Read msg into the headphones (templates\headphone.js): the click lands silently, then NextElement speaks it
         # with the audio feedback voice. At 8,0, before Read msg (operator, 2026-11-09). Emojis left the set and
         # the stock Zoom out is back at More Tools 9,2, under Zoom in (operator, 2026-11-12).

@@ -45,7 +45,7 @@ Read from `SensorySoftware.Grids.Storage.dll` by reflection (method below), so t
 | `WebBrowser.NextHeading` / `PreviousHeading`, `ReadingMode` | `indicatorenabled`, `action` | Reading mode shows main text only; it does not speak |
 | `WebBrowser.ExecuteJavaScript` | `commandid` only | Runs `"GridCommands." + commandid + "()"` in the page as a script. The commandid can carry the script itself (below) |
 | `WebBrowser.SpeakJavascriptFunction` | `commandid` only | Same call; speaks the string the function returns (WhatsApp's Read msg) |
-| `Action.Punctuation`, `Action.Letter` | `letter` | Punctuation `.` adds a space ("gmail. com", seen 2026-12-30). Letter `.` types a plain dot in stock address keyboards. `@` as Punctuation added no space |
+| `Action.Punctuation`, `Action.Letter` | `letter` | Punctuation `.` adds a space ("gmail. com", seen 2026-12-30). Letter `.` types a plain dot, but the cell shows "." in place of its caption (seen 2026-12-31). `@` as Punctuation added no space |
 | `ComputerControl.Keyboard` | `keystring`, such as `{ENTER}`, `{ESC}`, `{LEFTCONTROL}a{DELETE}` | Goes to whatever has focus. `{ESC}` did not close Muse's avatar panel |
 | `ComputerControl.MoveMouseTo` | `x` (10), `y` (10) | Screen position. Grid 3 is system-DPI-aware, so physical pixels (1920x1080 here). Untested on the device |
 | `ComputerControl.MoveMouseBy` | `x`, `y` | |
