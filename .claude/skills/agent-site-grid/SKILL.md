@@ -68,8 +68,9 @@ Every new site script (`page.js`), `hide-popups.js`, VoiceGrid boards (`<site>.j
    ```
 2. Add a mock page (`tests/<site>-chat-mock.html`) and a CDP `built` commandid suite in `tests/test-site-scripts.mjs` covering every built Grid 3 commandid, overlay menus, toggles, summaries, and `localStorage` reload.
 3. Import into running Grid 3 with `tools\import-gridset.ps1 -GridSet grids\<Output> -NoBuild` and validate live cells with `tools\grid3-click.ps1` (read-only / navigation cells only, never Send or account changes).
-4. Record verified selectors and test dates in `docs/sites/<site>.md` (no private text).
-5. **Always commit, open PRs, and squash-merge** once all tests and checks pass:
+4. On the test machine, when the new build passes, keep only that copy (operator, 2026-12-31). In Grid Explorer, delete the older copies of the same site, then rename the new one to the plain name (`Muse`, `Gemini`): cells in other sets, such as a Muse button, open a set by its exact name. Before you delete, check that an old copy is one of our builds with no edits by a person. If it has edits, keep it and ask. Then press the button that opens the set and check that the new build opens. Never do this on the user's own device.
+5. Record verified selectors and test dates in `docs/sites/<site>.md` (no private text).
+6. **Always commit, open PRs, and squash-merge** once all tests and checks pass:
    - **VoiceGrid:** push `<site>-site`, open PR into `main`, squash-merge, and update local `main`.
    - **grid3-web-grids:** push `feat/<site>-grid`, open PR into `dev`, squash-merge into `dev`. Then publish by opening a PR from `dev` to `main` (summarizing user changes and what was tested in VoiceGrid & Grid 3), squash-merging into `main`, and merging `origin/main` back into `dev` and pushing `dev`.
 
