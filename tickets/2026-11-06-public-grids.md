@@ -39,6 +39,10 @@ work:
   picture and close (exit code 0 in Grid 3's log). Untested: import through it. Agents may now start and close
   Grid 3 on a test machine, never on the user's own device.
 
+- 2026-12-30 (night): Gemini cells pressed in Grid 3 on a test machine: messages, options, Side menu, More, Back and the
+  keyboard work. Gemini's real email draft card put Send 7th and its text boxes out of reach; page.js now lists Send first,
+  then the text boxes. Known: the "." cell adds a space, which breaks a typed email address.
+
 - 2026-12-30 (last): Added 16 named permission prompts (tests/permission-prompts.mjs), run on every agent site. They
   showed Gemini missed 7 by their button words; it now finds a prompt by its declining button. The agent-site-grid and
   site-grid skills require these checks, and carrying a change on one agent grid to the others (operator).

@@ -550,6 +550,13 @@
   // Presses a control and gives the words to say. A plain select moves to its next entry (Muse does the same);
   // other dropdowns open, and their entries become the options.
   function pressControl(el, name) {
+    // A text box on a draft: put the cursor in it. The next Type press keeps it there (Home/Focus_Message_Input).
+    if (el.matches('input:not([type="radio"]):not([type="checkbox"]), textarea')) {
+      field.chosen = el;
+      el.scrollIntoView({ block: 'center' });
+      el.focus();
+      return `${name}. Press Type to change it.`;
+    }
     if (el.matches('select')) {
       const usable = [...el.options].filter((o) => !o.disabled);
       const to = usable[(usable.indexOf(el.selectedOptions[0]) + 1) % usable.length];
@@ -603,6 +610,24 @@
       return box;
     }
     return null;
+  }
+
+  // Gemini's email draft (read on the signed-in page 2026-12-30): an action-card in the newest message, with no button
+  // that declines. Send via Gmail and More send options sit in gem-button, beside Copy. The recipient, subject and
+  // message are text boxes. Undo and Redo are disabled until something changes, and are left out while they are.
+  const FIELD = 'input:not([type="radio"]):not([type="checkbox"]), textarea';
+  const field = { chosen: null };
+  function draftCard() {
+    const newest = messages().pop();
+    return newest ? all('action-card', newest).pop() || null : null;
+  }
+
+  function cardEntries(card) {
+    const found = [...card.querySelectorAll(`${CONTROL}, ${FIELD}`)].filter((el) => visible(el) && !el.disabled && !el.matches('a[href]'));
+    const name = (el) => (el.matches(FIELD) ? [clean(el.getAttribute('aria-label') || el.placeholder), clean(el.value).slice(0, 200) || 'empty', 'text box'].filter(Boolean).join(', ') : controlName(el));
+    const answers = found.filter((el) => el.matches('button') && el.closest('gem-button') && !NOT_AN_ANSWER.test(textOf(el)));
+    const fields = found.filter((el) => el.matches(FIELD));
+    return [...answers, ...fields, ...found.filter((el) => !answers.includes(el) && !fields.includes(el))].map((el) => ({ el, name: name(el) }));
   }
 
   // The buttons that answer the prompt first, then its other controls. Reply and Reply all count as answers only
@@ -734,14 +759,16 @@
     const list = [];
     const seen = new Set();
     const add = (el, nameOverride) => {
-      if (!el || seen.has(el) || el.closest('#grid3-headphone') || !visible(el)) return;
+      if (!el || seen.has(el) || el.disabled || el.closest('#grid3-headphone') || !visible(el)) return;
       const name = nameOverride || controlName(el);
       if (!name || HIDE_APP.test(name)) return;
       seen.add(el);
       list.push({ el, name });
     };
 
-    const prompt = promptBox();
+    const card = draftCard();
+    if (card) cardEntries(card).forEach((c) => add(c.el, c.name));
+    const prompt = !card && promptBox();
     if (prompt) answersFirst(controls(prompt).filter((el) => !el.matches('a[href]'))).forEach((el) => add(el));
 
     const msgs = messages();
@@ -823,7 +850,7 @@
   }
 
   const COMMANDS = {
-    'Home/Focus_Message_Input': () => { const b = messageBox(); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } },
+    'Home/Focus_Message_Input': () => { const b = (field.chosen?.isConnected && field.chosen) || messageBox(); field.chosen = null; if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } },
     'Home/Previous_Message': () => { const list = messages(); const i = selectedIndex(list); selectMessage(list, i < 0 ? list.length - 1 : i - 1); },
     'Home/Next_Message': () => { const list = messages(); const i = selectedIndex(list); selectMessage(list, i < 0 ? list.length - 1 : i + 1); },
     'Home/Read_Selected_Message': () => extractSpeechText(currentMessage()),
