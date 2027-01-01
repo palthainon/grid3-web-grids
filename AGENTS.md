@@ -60,4 +60,4 @@ disabilities communicate, so be careful and test before you hand anything over.
 ## Where instructions go
 
 Keep all agent instructions in `AGENTS.md`, to prevent duplicates. `CLAUDE.md` is only a pointer: it
-contains the one line `@AGENTS.md`. Do not add rules to `CLAUDE.md`.
+imports this file and says that it is a pointer. Do not add rules to `CLAUDE.md`.
